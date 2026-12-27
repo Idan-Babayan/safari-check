@@ -1,4 +1,5 @@
 // Test 2 on the live sites, dev first, bar small and bar large.
+if (!/^ios/.test(process.env.PHONE)) process.exit();
 import { picture } from '../rig/test-picture.mjs';
 const P = await import('../rig/ios.mjs');
 await P.start(); console.log(P.name); const all = {};

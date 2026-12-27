@@ -48,6 +48,8 @@ export const lab = (P, OUT) => {
   const hand = async (d, ms = 350, hold = 260) => { const z = await corner(), s = await state(), [w, h] = s.win.split('x').map(Number), mid = z.y + h * 0.5, X = z.x + w * 0.14; await drag(X, mid + d / 2, X, mid - d / 2, ms, hold); await sleep(700); };
   // Scrolls by hand until the element's middle is near a height of the window (0 the top, 1 the bottom), coming from above and never past it.
   const bring = async (sel, where = 0.5, i = 0) => {
+    // The long way by script, the last of it by hand.
+    await P.js((q, k, w) => { const b = document.querySelectorAll(q)[k].getBoundingClientRect(); scrollTo({ top: scrollY + b.y + b.height / 2 - innerHeight * w - 420, behavior: 'instant' }); }, sel, i, where); await sleep(900);
     for (let k = 0; k < 16; k++) {
       const b = await box(sel, i), s = await state(), h = Number(s.win.split('x')[1]), off = b.y + b.h / 2 - h * where; if (Math.abs(off) < 45) return b;
       const room = h * 0.5; await hand(Math.max(-room, Math.min(room, off > 120 ? off * 0.82 : off)));
