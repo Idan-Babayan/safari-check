@@ -21,7 +21,26 @@ jobs:
       - run: npm ci && npm run build && git log -1 --format=%h > dist/built-from.txt
       - uses: actions/upload-artifact@v7
         with: { name: "site-${{ matrix.ref }}", path: dist, retention-days: 3 }
+  android:
+    if: contains(inputs.phones, 'android')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env: { PHONE: android, MINUTES: "${{ inputs.minutes }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: (cd appium && npm ci --no-fund --no-audit) 2>&1 | tail -3
+      - run: bash rig/boot-android.sh
+      - run: |
+          cd appium && nohup npx appium --port 4723 --log-level info:info --log-no-colors > ../appium-log.txt 2>&1 &
+          sleep 8; cat appium-log.txt | head -20
+      - run: node rig/live.mjs
+      - if: always()
+        run: mkdir -p results && cp appium-log.txt emulator.txt phone.json results/ 2>/dev/null; true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: live-android, path: results, retention-days: 7 }
   phone:
+    if: contains(inputs.phones, 'ios')
     strategy: { fail-fast: false, matrix: { phone: "${{ fromJSON(inputs.phones) }}" } }
     runs-on: ${{ fromJSON('{"ios26":"macos-26-intel","ios26arm":"macos-26","ios27":"xcode-27"}')[matrix.phone] }}
     timeout-minutes: 350

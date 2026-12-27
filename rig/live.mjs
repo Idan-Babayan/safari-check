@@ -1,6 +1,6 @@
 // Keeps one booted phone alive on a runner and runs every test pushed to jobs/ on it, once, in name order. Booting a
 // simulator here takes minutes and settles slowly, so tests are sent to a warm phone instead of starting one each time.
-// A job named x@ios27.mjs runs on that phone alone. Its output goes to the branch out-<phone>-<run>, as it is written.
+// A job named x@ios27.mjs runs on that phone alone, x@ios.mjs on every iPhone. Its output goes to the branch out-<phone>-<run>, as it is written.
 import { spawn, execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
@@ -31,7 +31,7 @@ const done = new Set();
 while (Date.now() < until) {
   try { git('.', 'fetch', '-q', 'origin', 'main'); if (git('.', 'rev-parse', 'HEAD') !== git('.', 'rev-parse', 'origin/main')) git('.', 'checkout', '-q', '--force', '--detach', 'origin/main'); } catch (e) { console.log('fetch failed'); await sleep(5000); continue; }
   if (existsSync(`jobs/STOP`) || existsSync(`jobs/STOP@${phone}`)) { note('told to stop'); break; }
-  const next = (existsSync('jobs') ? readdirSync('jobs') : []).filter((f) => f.endsWith('.mjs') && !done.has(f) && (!f.includes('@') || f.includes(`@${phone}.`))).sort()[0];
+  const next = (existsSync('jobs') ? readdirSync('jobs') : []).filter((f) => f.endsWith('.mjs') && !done.has(f) && (!f.includes('@') || phone.startsWith(/@(.+)\.mjs$/.exec(f)[1]))).sort()[0];
   if (!next) { await sleep(4000); continue; }
   done.add(next);
   const name = next.replace(/\.mjs$/, '').replace(/@.*/, ''), dir = `${OUT}/${name}`, t = Date.now();

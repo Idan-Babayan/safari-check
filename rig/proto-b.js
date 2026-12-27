@@ -1,0 +1,63 @@
+// Prototype B, on top of A. Two fingers enlarge the picture itself and one moves it, so the page is never magnified. The dialog takes no touch gesture of the
+// browser's own (proto-b.css), and the picture is posed through its scale and translate, which leaves the plugin's transform to the plugin.
+// The pose lives in an animation that is held, so moving it writes no attribute (css.md, "No frame writes an attribute").
+(() => {
+  const OPEN = 'starlight-image-zoom-opened';
+  const fingers = new Map();
+  let picture = null, pose = null, scale = 1, x = 0, y = 0;
+
+  const frame = () => ({ scale: String(scale), translate: `${x}px ${y}px` });
+  // Between the fingers: where the middle is, and how far apart they are.
+  const grip = () => {
+    const [a, b] = [...fingers.values()];
+    return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) } : { x: a.x, y: a.y, apart: 0 };
+  };
+  const within = (value, limit) => Math.max(-limit, Math.min(limit, value));
+
+  const forget = () => { fingers.clear(); picture = pose = null; scale = 1; x = y = 0; };
+
+  addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' || !(event.target instanceof Element) || !document.body.classList.contains(OPEN)) return;
+    const shown = event.target.closest('.starlight-image-zoom-dialog')?.querySelector('.starlight-image-zoom-image');
+    if (!shown || fingers.size === 2) return;
+    if (shown !== picture) { forget(); picture = shown; }
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  }, true);
+
+  addEventListener('pointermove', (event) => {
+    if (!fingers.has(event.pointerId)) return;
+    const was = grip();
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const now = grip(), w = picture.offsetWidth, h = picture.offsetHeight;
+    // At least three times its fitted size, and up to its own pixels.
+    const most = Math.max(3, (picture.naturalWidth || w) / w);
+    const next = was.apart ? Math.max(1, Math.min(most, scale * (now.apart / was.apart))) : scale;
+    if (next === 1 && scale === 1) return;
+    // The point of the picture between the fingers stays between them.
+    const cx = picture.offsetLeft + w / 2, cy = picture.offsetTop + h / 2, grown = next / scale;
+    scale = next;
+    // Larger than the screen it covers it, smaller it stays on it. At its fitted size it is back in its place.
+    x = scale === 1 ? 0 : within(now.x - cx - (was.x - cx - x) * grown, Math.abs(w * scale - innerWidth) / 2);
+    y = scale === 1 ? 0 : within(now.y - cy - (was.y - cy - y) * grown, Math.abs(h * scale - innerHeight) / 2);
+    if (pose) pose.effect.setKeyframes([frame()]);
+    else { pose = picture.animate([frame()], { duration: 1, fill: 'both' }); pose.pause(); }
+  }, true);
+
+  const lift = (event) => { fingers.delete(event.pointerId); };
+  addEventListener('pointerup', lift, true);
+  addEventListener('pointercancel', lift, true);
+
+  // The plugin shuts the picture by taking a class off <body>. The enlarged picture then shrinks back while the plugin's own move carries it home.
+  addEventListener('DOMContentLoaded', () => {
+    new MutationObserver(() => {
+      if (document.body.classList.contains(OPEN) || !picture) return;
+      if (pose && picture.isConnected) {
+        const { transitionDuration, transitionTimingFunction } = getComputedStyle(picture);
+        const home = picture.animate([frame(), { scale: '1', translate: '0px 0px' }], { duration: parseFloat(transitionDuration) * 1000, easing: transitionTimingFunction, fill: 'both' });
+        pose.cancel();
+        home.play();
+      }
+      forget();
+    }).observe(document.body, { attributeFilter: ['class'] });
+  });
+})();

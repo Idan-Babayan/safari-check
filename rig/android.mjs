@@ -1,0 +1,78 @@
+// An Android phone with Chrome in it. Fingers are injected by Android itself, through Appium's UiAutomator2 server, so Chrome's bars answer them as they answer a hand.
+// The page is read through Chrome's own DevTools socket. Points are the screen's density independent pixels, as an iPhone's are its points.
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const APPIUM = 'http://127.0.0.1:4723', KEEP = 'session.json', DEVTOOLS = 9333, ADB = process.env.ANDROID_HOME ? `${process.env.ANDROID_HOME}/platform-tools/adb` : 'adb';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const info = JSON.parse(readFileSync('phone.json', 'utf8'));
+export const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', timeout: 120000, maxBuffer: 1e8 });
+const density = Number(/(\d+)\s*$/.exec(adb('shell', 'wm', 'density').trim())[1]) / 160;
+let session = existsSync(KEEP) ? JSON.parse(readFileSync(KEEP, 'utf8')).id : null;
+const call = async (method, path, body, ms = 240000) => {
+  const r = await fetch(APPIUM + path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(ms) });
+  const v = (await r.json().catch(() => ({}))).value; if (v && typeof v === 'object' && v.error) throw new Error(`${method} ${path.replace(/[0-9a-f-]{30,}/gi, '..')}: ${v.error}: ${String(v.message).slice(0, 400)}`); return v;
+};
+const appium = (method, path, body, ms) => call(method, `/session/${session}${path}`, body, ms);
+
+export const start = async (say = console.log) => {
+  if (session) { try { await appium('GET', '/context', undefined, 30000); return connect(say); } catch { say('the old session is gone'); session = null; } }
+  const t = Date.now(), v = await call('POST', '/session', { capabilities: { alwaysMatch: {
+    platformName: 'Android', 'appium:automationName': 'UiAutomator2', 'appium:udid': 'emulator-5554', 'appium:noReset': true, 'appium:newCommandTimeout': 0, 'appium:adbExecTimeout': 120000, 'appium:uiautomator2ServerLaunchTimeout': 180000,
+    'appium:uiautomator2ServerInstallTimeout': 180000, 'appium:autoLaunch': false, 'appium:skipDeviceInitialization': false, 'appium:settings[waitForIdleTimeout]': 0, 'appium:settings[actionAcknowledgmentTimeout]': 0 }, firstMatch: [{}] } }, 600000);
+  session = v.sessionId; writeFileSync(KEEP, JSON.stringify({ id: session })); say(`session after ${((Date.now() - t) / 1000).toFixed(0)}s`);
+  adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', process.env.FIRST ?? 'https://dev.idanlab.pages.dev/favicon.svg', 'com.android.chrome');
+  await sleep(4000); await connect(say);
+};
+export const end = async () => { if (session) await appium('DELETE', '').catch(() => {}); session = null; };
+
+let socket = null;
+const connect = async (say) => {
+  for (let i = 0; i < 30; i++) {
+    try {
+      adb('forward', `tcp:${DEVTOOLS}`, 'localabstract:chrome_devtools_remote');
+      const tabs = (await (await fetch(`http://127.0.0.1:${DEVTOOLS}/json/list`, { signal: AbortSignal.timeout(5000) })).json()).filter((t) => t.type === 'page'), tab = tabs[0];
+      const ws = new WebSocket(tab.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]+/, `ws://127.0.0.1:${DEVTOOLS}`)); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+      const wait = new Map(); let n = 0;
+      ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { const [r, j] = wait.get(d.id); wait.delete(d.id); d.error ? j(new Error(d.error.message)) : r(d.result); } };
+      ws.onclose = () => { if (socket && socket.ws === ws) socket = null; for (const [, j] of wait.values()) j(new Error('the page went away')); wait.clear(); };
+      socket = { ws, send: (method, params = {}, ms = 60000) => new Promise((r, j) => { const id = ++n; wait.set(id, [r, j]); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => { if (wait.delete(id)) j(new Error(`${method} timed out`)); }, ms); }) };
+      await socket.send('Runtime.enable'); await socket.send('Page.enable'); return;
+    } catch (e) { if (i === 29) throw e; if (i % 10 === 9) say(`no page yet: ${e.message}`); await sleep(1000); }
+  }
+};
+export const js = async (f, ...args) => {
+  if (!socket) await connect(console.log);
+  const code = typeof f === 'function' ? `(${f}).apply(null, ${JSON.stringify(args)})` : `(function () { ${f}\n }).apply(null, ${JSON.stringify(args)})`;
+  const r = await socket.send('Runtime.evaluate', { expression: code, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value;
+};
+export const web = async () => { if (!socket) await connect(console.log); };
+export const open = async (url) => { if (!socket) await connect(console.log); await socket.send('Page.navigate', { url }); for (let i = 0; i < 60; i++) { await sleep(500); try { if (await js('return document.readyState === "complete" && location.href.startsWith("http")')) return; } catch {} } throw new Error('did not load: ' + url); };
+
+export const fingers = async (...tracks) => {
+  const px = (v) => Math.round(v * density);
+  const actions = tracks.map((track, i) => {
+    const [t0, x0, y0] = track[0], a = []; if (t0) a.push({ type: 'pause', duration: t0 });
+    a.push({ type: 'pointerMove', duration: 0, x: px(x0), y: px(y0) }, { type: 'pointerDown', button: 0 });
+    let t = t0; for (const [at, x, y] of track.slice(1)) { a.push({ type: 'pointerMove', duration: at - t, x: px(x), y: px(y) }); t = at; } a.push({ type: 'pointerUp', button: 0 });
+    return { type: 'pointer', id: `finger${i + 1}`, parameters: { pointerType: 'touch' }, actions: a };
+  });
+  await appium('POST', '/actions', { actions });
+};
+export const turn = async (way) => { adb('shell', 'settings', 'put', 'system', 'user_rotation', { upright: '0', left: '1', right: '3' }[way]); await sleep(1500); };
+export const facing = async () => adb('shell', 'settings', 'get', 'system', 'user_rotation').trim();
+export const key = async (name) => { adb('shell', 'input', 'keyevent', { Escape: '111' }[name]); };
+export const back = async () => { adb('shell', 'input', 'keyevent', '4'); };
+export const find = async (using, value) => (await appium('POST', '/elements', { using, value })).map((e) => Object.values(e)[0]);
+export const rect = async (id) => { const r = await appium('GET', `/element/${id}/rect`); return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v / density])); };
+export const source = () => appium('GET', '/source');
+export const shot = async (file) => { writeFileSync(file, execFileSync(ADB, ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 60000 })); };
+export const film = async (file) => {
+  adb('shell', 'rm', '-f', '/sdcard/film.mp4');
+  const p = spawn(ADB, ['shell', 'screenrecord', '--bit-rate', '6000000', '--size', '540x1200', '/sdcard/film.mp4']), over = new Promise((r) => p.on('exit', r)); await sleep(1500); const t = Date.now();
+  return { t, stop: async () => { await sleep(500); try { adb('shell', 'pkill', '-INT', 'screenrecord'); } catch {} await Promise.race([over, sleep(20000)]); await sleep(1500); adb('pull', '/sdcard/film.mp4', file); } };
+};
+export const screen = { w: 1080 / density, h: 2400 / density };
+export const name = `${info.kind}, Android ${info.android}, Chrome ${info.chrome}`;
+export { info, density };

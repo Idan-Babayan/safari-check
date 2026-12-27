@@ -1,4 +1,5 @@
 // Does it all work: the session, the live sites, the recorder, a pinch.
+if (process.env.PHONE === 'android') process.exit();
 import * as P from '../rig/ios.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 const OUT = process.env.OUT, t0 = Date.now(), say = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`), sleep = (ms) => new Promise((r) => setTimeout(r, ms));

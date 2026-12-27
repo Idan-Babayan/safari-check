@@ -1,0 +1,33 @@
+#!/bin/bash
+# Makes and boots a 1080x2400 Android phone with Google Play's Chrome on a Linux runner. IMAGE names the system image, or the newest stable one is taken.
+set -u
+S=$ANDROID_HOME; M=$S/cmdline-tools/latest/bin; t0=$SECONDS
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+"$M/sdkmanager" --list 2> /dev/null | grep -oE 'system-images;android-[0-9.]+;google_apis_playstore[a-z0-9_]*;x86_64' | sort -uV | tail -12
+IMAGE=${IMAGE:-$("$M/sdkmanager" --list 2> /dev/null | grep -oE 'system-images;android-[0-9.]+;google_apis_playstore;x86_64' | sort -uV | tail -1)}
+echo "image: $IMAGE"
+yes 2> /dev/null | "$M/sdkmanager" --install emulator platform-tools "$IMAGE" > sdk.txt 2>&1 || { tail -20 sdk.txt; exit 1; }
+echo "installed after $((SECONDS - t0))s"
+export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
+echo no | "$M/avdmanager" create avd -n check -k "$IMAGE" -d medium_phone --force || echo no | "$M/avdmanager" create avd -n check -k "$IMAGE" -d pixel_7 --force || exit 1
+printf '%s\n' hw.ramSize=6144 hw.cpu.ncore=4 hw.keyboard=yes disk.dataPartition.size=8G hw.gpu.enabled=yes >> "$ANDROID_AVD_HOME/check.avd/config.ini"
+grep -E 'hw.lcd|image.sysdir|hw.device.name' "$ANDROID_AVD_HOME/check.avd/config.ini"
+nohup "$S/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-boot-anim -no-audio -no-snapshot -port 5554 > emulator.txt 2>&1 &
+A=$S/platform-tools/adb; $A wait-for-device
+for i in $(seq 1 240); do [ "$($A shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+[ "$($A shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { tail -30 emulator.txt; exit 1; }
+echo "booted after $((SECONDS - t0))s"
+$A shell settings put system accelerometer_rotation 0
+$A shell settings put system user_rotation 0
+$A shell settings put global stay_on_while_plugged_in 7
+$A shell settings put secure immersive_mode_confirmations confirmed
+$A shell settings put system show_touches 1
+$A shell svc power stayon true
+$A shell am set-debug-app --persistent com.android.chrome
+$A shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-features=NotificationPermissionVariant" > /data/local/tmp/chrome-command-line'
+$A shell dumpsys package com.android.chrome | grep -m1 versionName
+$A shell getprop ro.build.version.release
+$A shell wm size; $A shell wm density
+printf '{"kind":"%s","android":"%s","chrome":"%s","bootSeconds":%s}\n' "medium phone" "$($A shell getprop ro.build.version.release | tr -d '\r')" "$($A shell dumpsys package com.android.chrome | grep -m1 versionName | sed 's/.*=//' | tr -d '\r')" "$((SECONDS - t0))" > phone.json
+cat phone.json

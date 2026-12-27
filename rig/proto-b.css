@@ -1,0 +1,2 @@
+/* Prototype B: on the open picture no touch gesture is the browser's own, so two fingers never magnify the page behind it. */
+.starlight-image-zoom-dialog { touch-action: none; }
