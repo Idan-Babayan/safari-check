@@ -80,7 +80,7 @@
         return claim();
       }
       // A turn shut it: the writeup is laid out anew and Safari leaves it hundreds of pixels away, so the reader is brought back to the picture.
-      if (source && document.documentElement.clientWidth !== width) source.scrollIntoView({ block: 'center', behavior: 'instant' });
+      if (source && matchMedia('(hover: none)').matches && document.documentElement.clientWidth !== width) source.scrollIntoView({ block: 'center', behavior: 'instant' });
       source = null;
       width = 0;
       if (!picture) return;
