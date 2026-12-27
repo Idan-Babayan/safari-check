@@ -26,10 +26,13 @@
   const magnified = () => visualViewport.width * 1.02 < document.documentElement.clientWidth;
 
   const start = (event) => {
-    if (magnified()) { was = tap = null; return; }
+    was = tap = null;
+    if (dialog && magnified()) return;
     event.preventDefault();
+    // While the picture shuts, a touch does nothing.
+    if (!dialog) return;
     was = grip(event.touches);
-    tap = event.touches.length === 1 ? { ...was, at: event.timeStamp } : null;
+    if (event.touches.length === 1) tap = { ...was, at: event.timeStamp };
   };
 
   const follow = (event) => {
