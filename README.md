@@ -29,7 +29,7 @@ Android takes about 15 minutes, and an iPhone about 35, half of that waiting for
 
 - `menu`: the phone menu, upright and sideways both ways round, with the browser's bar large and small. The list scrolls to its end, the icons at its foot are clear of the phone's own bar and answer a tap, and a turn shuts the menu and leaves the page alive.
 - `picture`: a picture opened from a writeup. It stays under two fingers and under one, quick or slow, while nothing else moves or changes size. It shuts only on a tap, its button, Escape, Android's back gesture or a turn, and the writeup is then where it was and as large as it was.
-- `press`: a long press on a picture in the writeup still brings the browser's own menu. What it brings on an open picture is only reported.
+- `press`: on Android, a long press on a picture in the writeup still brings the browser's own menu. What it brings on an open picture is only reported. The iPhone simulator shows that menu for a link and for no picture, on any page, so it is not asked.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 
 ## When a run is red
@@ -44,7 +44,7 @@ Android takes about 15 minutes, and an iPhone about 35, half of that waiting for
 
 ## What it cannot do
 
-It cannot press Escape on an iPhone, the phone's home indicator is missing from its screenshots, and it says nothing about how a gesture feels. The last word is a real phone.
+It cannot press Escape on an iPhone or bring up Safari's menu for a picture, the phone's home indicator is missing from its screenshots, and it says nothing about how a gesture feels. The last word is a real phone.
 
 ## Keep it clean
 
