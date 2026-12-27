@@ -18,7 +18,7 @@ export const picture = async (P, OUT, url, tag, { bar = 'small', film = true, dr
     if (!shutBy) note('double tap', await L.step('tapped twice', () => L.doubleTap(x, y)));
     if (!shutBy && last) note('last tap', await L.step('tapped to shut', () => L.tapAt(x, y)));
     const after = await L.step('afterwards', async () => {}, { settle: 700 });
-    const r = { shutBy, shutAt, zoomBefore: before.zoom, zoomAfter: after.zoom, yBefore: before.y, yAfter: after.y, moved: Math.round((after.y - before.y) * 10) / 10, left: after.pic, winBefore: before.win, winAfter: after.win };
+    const r = { shutBy, shutAt, zoomBefore: before.zoom, zoomAfter: after.zoom, yBefore: before.y, yAfter: after.y, moved: Math.round((after.y - before.y) * 10) / 10, layoutMoved: Math.round((after.top - before.top) * 10) / 10, left: after.pic, winBefore: before.win, winAfter: after.win };
     say(`RESULT ${tag}: ${JSON.stringify(r)}`); return r;
   } finally { if (f) await f.stop(); }
 };

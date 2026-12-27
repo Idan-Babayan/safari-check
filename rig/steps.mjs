@@ -9,7 +9,7 @@ export const lab = (P, OUT) => {
   const t0 = Date.now(); let n = 0, tag = '', zero = null, bad = 0, good = 0;
   const say = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s ${s}`);
   const state = () => P.js('return __rec.state()');
-  const short = (s) => `picture ${s.pic}, menu ${s.menu}, zoom ${s.zoom}, y ${s.y}, x ${s.x}, window ${s.win}, layout ${s.lay}, sees ${s.vis}`;
+  const short = (s) => `picture ${s.pic}, menu ${s.menu}, zoom ${s.zoom}, y ${s.y} (layout ${s.top}), x ${s.x}, window ${s.win}, layout ${s.lay}, sees ${s.vis}`;
   const verdict = (ok, what) => { ok ? good++ : bad++; say(`${ok ? 'PASS' : 'FAIL'} ${tag}${what}`); return ok; };
   // The page's own account since the last time: all of it to a file, what matters to the log.
   const events = async (label) => {

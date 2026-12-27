@@ -11,7 +11,8 @@
     return {
       pic: b.classList.contains(OPEN) ? 'open' : b.classList.contains(GOING) ? 'closing' : d.querySelector('.starlight-image-zoom-dialog') ? 'left over' : 'shut',
       menu: pane && pane.matches(':popover-open') ? 'open' : 'shut',
-      zoom: r(vv.scale, 3), y: r(scrollY), x: r(scrollX), win: `${innerWidth}x${innerHeight}`, lay: `${h.clientWidth}x${h.clientHeight}`, vis: `${r(vv.width)}x${r(vv.height)} at ${r(vv.offsetLeft)},${r(vv.offsetTop)}`,
+      // Safari's visualViewport.scale is late after a pinch, its width is not. `y` is where the page is scrolled to, `top` where the layout is, which a magnified page can leave.
+      zoom: r(h.clientWidth / vv.width, 2), y: r(vv.pageTop), x: r(vv.pageLeft), top: r(vv.pageTop - vv.offsetTop), win: `${innerWidth}x${innerHeight}`, lay: `${h.clientWidth}x${h.clientHeight}`, vis: `${r(vv.width)}x${r(vv.height)} at ${r(vv.offsetLeft)},${r(vv.offsetTop)}`,
     };
   };
   let log = [], sink = null;
