@@ -30,7 +30,7 @@ export const tidy = async (say = console.log) => {
 };
 export const end = async () => { if (session) await appium('DELETE', '').catch(() => {}); session = null; };
 
-let socket = null;
+let socket = null, last = 'https://dev.idanlab.pages.dev/favicon.svg';
 const connect = async (say) => {
   for (let i = 0; i < 30; i++) {
     try {
@@ -42,7 +42,12 @@ const connect = async (say) => {
       ws.onclose = () => { if (socket && socket.ws === ws) socket = null; for (const [, j] of wait.values()) j(new Error('the page went away')); wait.clear(); };
       socket = { ws, send: (method, params = {}, ms = 60000) => new Promise((r, j) => { const id = ++n; wait.set(id, [r, j]); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => { if (wait.delete(id)) j(new Error(`${method} timed out`)); }, ms); }) };
       await socket.send('Runtime.enable'); await socket.send('Page.enable'); return;
-    } catch (e) { if (i === 29) throw e; if (i % 10 === 9) say(`no page yet: ${e.message}`); await sleep(1000); }
+    } catch (e) {
+      if (i === 29) throw e; if (i % 10 === 9) say(`no page yet: ${e.message}`);
+      // Chrome sometimes dies back to the launcher, which does not even turn. It is started again.
+      if (i === 5 || i === 17) { say('Chrome is gone: started again'); adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', last, 'com.android.chrome'); await sleep(3000); }
+      await sleep(1000);
+    }
   }
 };
 export const js = async (f, ...args) => {
@@ -54,7 +59,7 @@ export const js = async (f, ...args) => {
 export const web = async () => { if (!socket) await connect(console.log); };
 // Another site gets another renderer (its Cross-Origin-Opener-Policy says so), and with it a new DevTools page: ask again until the new page answers.
 export const open = async (url) => {
-  if (!socket) await connect(console.log);
+  last = url; if (!socket) await connect(console.log);
   const host = new URL(url).host; await socket.send('Page.navigate', { url }, 20000).catch(() => {});
   for (let i = 0; i < 80; i++) { await sleep(500); try { if (await js((h) => document.readyState === 'complete' && location.host === h, host)) return; } catch { socket = null; } }
   throw new Error('did not load: ' + url);
