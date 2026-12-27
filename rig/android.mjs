@@ -52,7 +52,13 @@ export const js = async (f, ...args) => {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value;
 };
 export const web = async () => { if (!socket) await connect(console.log); };
-export const open = async (url) => { if (!socket) await connect(console.log); await socket.send('Page.navigate', { url }); for (let i = 0; i < 60; i++) { await sleep(500); try { if (await js('return document.readyState === "complete" && location.href.startsWith("http")')) return; } catch {} } throw new Error('did not load: ' + url); };
+// Another site gets another renderer (its Cross-Origin-Opener-Policy says so), and with it a new DevTools page: ask again until the new page answers.
+export const open = async (url) => {
+  if (!socket) await connect(console.log);
+  const host = new URL(url).host; await socket.send('Page.navigate', { url }, 20000).catch(() => {});
+  for (let i = 0; i < 80; i++) { await sleep(500); try { if (await js((h) => document.readyState === 'complete' && location.host === h, host)) return; } catch { socket = null; } }
+  throw new Error('did not load: ' + url);
+};
 
 export const fingers = async (...tracks) => {
   const px = (v) => Math.round(v * density);
