@@ -20,10 +20,13 @@ const headersOf = (root) => {
   return (path) => rules.filter((r) => (r.path.endsWith('*') ? path.startsWith(r.path.slice(0, -1)) : path === r.path)).flatMap((r) => r.set);
 };
 
-export const serve = ({ host = '127.0.0.1', port, name, root, files, record, log = () => {} }) => new Promise((ok, no) => {
+// `guard` says who may ask at all, `start` where the bare address leads.
+export const serve = ({ host = '127.0.0.1', port, name, root, files, record, log = () => {}, guard, start }) => new Promise((ok, no) => {
   root = normalize(root); const heads = headersOf(root);
   const s = createServer(async (q, r) => {
+    if (guard && !guard(q)) { q.socket.destroy(); return; }
     const path = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+    if (start && path === '/') { r.statusCode = 302; r.setHeader('location', start); r.end(); return; }
     if (path === '/__log') { let b = ''; for await (const c of q) b += c; r.statusCode = 204; r.end(); try { const d = JSON.parse(b); for (const l of d.lines) log(name, d.id, d.page, l, q.socket.remoteAddress); } catch {} return; }
     let f = join(root, normalize(path)); if (f !== root && !f.startsWith(root.endsWith(sep) ? root : root + sep)) { r.statusCode = 400; r.end(); return; }
     if (existsSync(f) && statSync(f).isDirectory()) { if (!path.endsWith('/')) { r.statusCode = 308; r.setHeader('location', path + '/'); r.end(); return; } f = join(f, 'index.html'); }

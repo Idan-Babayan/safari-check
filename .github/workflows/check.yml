@@ -1,0 +1,39 @@
+name: check
+run-name: check ${{ inputs.phones }}
+on:
+  workflow_dispatch:
+    inputs:
+      phones: { description: "which phones", default: '["android","ios26","ios27"]' }
+      parts: { description: "which tests", default: "menu picture fixed" }
+permissions: { contents: read, actions: read }
+jobs:
+  sites:
+    strategy: { matrix: { ref: [main, dev] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Idan-Babayan/IdanLab, ref: "${{ matrix.ref }}", fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - run: npm ci && npm run build && git log -1 --format=%h > dist/built-from.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: "site-${{ matrix.ref }}", path: dist, retention-days: 3 }
+  phone:
+    strategy: { fail-fast: false, matrix: { phone: "${{ fromJSON(inputs.phones) }}" } }
+    runs-on: ${{ fromJSON('{"android":"ubuntu-latest","ios26":"macos-26","ios27":"xcode-27"}')[matrix.phone] }}
+    timeout-minutes: 110
+    env: { PHONE: "${{ matrix.phone }}", PARTS: "${{ inputs.parts }}", GH_TOKEN: "${{ github.token }}", OUT: results, SITES_RUN: "${{ github.run_id }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.phone == 'android'
+        uses: ./.github/actions/android
+      - if: matrix.phone != 'android'
+        uses: ./.github/actions/iphone
+        with: { ios: "${{ matrix.phone == 'ios27' && '27.2' || '26.5' }}" }
+      - run: node rig/check.mjs
+      - if: always()
+        run: mkdir -p results; cp appium-log.txt emulator.txt phone.json results/ 2>/dev/null; true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "check-${{ matrix.phone }}", path: results, retention-days: 14 }

@@ -1,0 +1,11 @@
+name: Android
+description: A booted Android phone with Chrome, and Appium listening
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: (cd appium && npm ci --no-fund --no-audit) 2>&1 | tail -3
+    - shell: bash
+      run: bash rig/boot-android.sh
+    - shell: bash
+      run: cd appium && nohup npx appium --port 4723 --log-level info:info --log-no-colors > ../appium-log.txt 2>&1 &

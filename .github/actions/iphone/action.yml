@@ -1,0 +1,19 @@
+name: iPhone
+description: A booted iPhone simulator with Safari, and Appium listening
+inputs: { ios: { required: true } }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string; sw_vers; node -v; nohup bash rig/watch.sh > /dev/null 2>&1 &
+    - shell: bash
+      run: |
+        (cd appium && npm ci --no-fund --no-audit && npx appium driver run xcuitest download-wda -- --outdir="$PWD/../wda" --kind=sim --platform=ios) > appium-setup.txt 2>&1 || { tail -40 appium-setup.txt; exit 1; }
+        tail -3 appium-setup.txt; ls wda
+    - shell: bash
+      run: |
+        defaults write com.apple.universalaccess reduceMotion -bool false || sudo defaults write com.apple.universalaccess reduceMotion -bool false || true
+        case "${{ inputs.ios }}" in 27*) for x in /Applications/Xcode_27.2.app; do [ -d $x ] && sudo xcode-select -s $x; done ;; esac; xcodebuild -version
+        IOS="${{ inputs.ios }}" node rig/boot.mjs
+    - shell: bash
+      run: cd appium && nohup npx appium --port 4723 --log-level info:info --log-no-colors > ../appium-log.txt 2>&1 &
