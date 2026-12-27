@@ -32,6 +32,8 @@ jobs:
         uses: ./.github/actions/iphone
         with: { ios: "${{ matrix.phone == 'ios27' && '27.2' || '26.5' }}" }
       - run: node rig/check.mjs
+      - if: always() && matrix.phone == 'android'
+        run: $ANDROID_HOME/platform-tools/adb logcat -d -b main,system,crash,events 2>/dev/null | grep -iE "am_kill|am_proc_died|am_crash|Killing .*chrome|lowmemorykiller|FATAL|has died|PackageManager.*chrome|installd.*chrome|Fatal signal|am_proc_start.*chrome" | tail -400 > results/logcat.txt; wc -l results/logcat.txt
       - if: always()
         run: mkdir -p results; cp appium-log.txt emulator.txt phone.json results/ 2>/dev/null; true
       - if: always()
