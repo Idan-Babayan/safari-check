@@ -1,9 +1,9 @@
 // Prototype B, on top of A. Two fingers enlarge the picture itself and one moves it, so the page is never magnified.
 //
-// The open picture takes its touches whole, by two means that need each other. touch-action: none tells the browser beforehand to leave them alone, because a browser
-// does not wait for a page that is slow to answer a touch, and pans it. And the browser's handling is cancelled as a finger goes down, because with touch-action alone
-// Safari takes the touch away from a finger that starts slowly, and sends a click after it, and after most pinches, which shuts the picture. So the one click that
-// should come, a plain tap's, is sent from here, and the plugin does with it what it does with any click. A mouse and a keyboard send no touch and meet none of this.
+// The open picture takes its touches whole, by two means. The browser's handling is cancelled as a finger goes down, because with touch-action: none alone Safari takes
+// the touch away from a finger that starts slowly, and sends a click after it, and after most pinches, which shuts the picture. And touch-action: none stays on as
+// well, because once, on a simulator that had stalled, Safari panned the page under the picture although the touch had been cancelled. So the one click that should
+// come, a plain tap's, is sent from here, and the plugin does with it what it does with any click. A mouse and a keyboard send no touch and meet none of this.
 //
 // The picture is posed through its scale and translate, which leaves the plugin's transform to the plugin. The pose lives in an animation that is held, so moving the
 // picture writes no attribute (css.md, "No frame writes an attribute").
