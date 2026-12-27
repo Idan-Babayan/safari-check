@@ -1,0 +1,7 @@
+node_modules/
+results/
+sites/
+wda/
+out/
+phone.json
+session.json

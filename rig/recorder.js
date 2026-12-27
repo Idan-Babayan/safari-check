@@ -1,0 +1,51 @@
+// What the phone does to the page, as the page sees it. Put into a page by the debugger (a live site) or by serve.mjs (a build). It only listens:
+// every listener is passive, and nothing on the page is changed but the one function that takes a class off an element, which is wrapped to say
+// who closed the picture. __rec.take() hands over what happened since the last time.
+(() => {
+  if (window.__rec) return 'again';
+  const d = document, vv = window.visualViewport, t0 = performance.now(), at = () => Math.round(performance.now() - t0);
+  const r = (n, k = 1) => Math.round(n * 10 ** k) / 10 ** k;
+  const OPEN = 'starlight-image-zoom-opened', GOING = 'starlight-image-zoom-transition';
+  const state = () => {
+    const h = d.documentElement, b = d.body, pane = d.getElementById('starlight__sidebar');
+    return {
+      pic: b.classList.contains(OPEN) ? 'open' : b.classList.contains(GOING) ? 'closing' : d.querySelector('.starlight-image-zoom-dialog') ? 'left over' : 'shut',
+      menu: pane && pane.matches(':popover-open') ? 'open' : 'shut',
+      zoom: r(vv.scale, 3), y: r(scrollY), x: r(scrollX), win: `${innerWidth}x${innerHeight}`, lay: `${h.clientWidth}x${h.clientHeight}`, vis: `${r(vv.width)}x${r(vv.height)} at ${r(vv.offsetLeft)},${r(vv.offsetTop)}`,
+    };
+  };
+  let log = [], sink = null;
+  const put = (e, more) => { const l = { t: at(), e, ...state(), ...more }; log.push(l); if (log.length > 4000) log.shift(); if (sink) sink(l); return l; };
+  const on = (target, type, f, capture = true) => target.addEventListener(type, f, { passive: true, capture });
+  const what = (n) => (n && n.nodeType === 1 ? `${n.tagName.toLowerCase()}${n.id ? '#' + n.id : ''}${n.classList && n.classList.length ? '.' + [...n.classList].slice(0, 2).join('.') : ''}` : String(n && n.nodeName));
+
+  // Every resize of the window, with its size. The one of the visual viewport comes on every frame of a pinch, so a burst is one line.
+  on(window, 'resize', () => put('resize'));
+  on(window, 'orientationchange', () => put('orientationchange'));
+  const burst = (target, type, name) => { let n = 0, timer = 0, from; on(target, type, () => { if (!n++) from = { t: at(), ...state() }; clearTimeout(timer); timer = setTimeout(() => { put(name, { times: n, since: from.t, from: `zoom ${from.zoom} y ${from.y} vis ${from.vis}` }); n = 0; }, 180); }); };
+  burst(vv, 'resize', 'zoomed'); burst(vv, 'scroll', 'panned'); burst(d, 'scroll', 'scrolled');
+
+  let moves = 0;
+  const spot = (t) => ({ client: `${r(t.clientX)},${r(t.clientY)}`, screen: `${r(t.screenX)},${r(t.screenY)}` });
+  on(d, 'touchstart', (e) => { moves = 0; put('touch down', { fingers: e.touches.length, on: what(e.target), ...spot(e.changedTouches[0]) }); });
+  on(d, 'touchmove', () => { moves++; });
+  on(d, 'touchend', (e) => put('touch up', { fingers: e.touches.length, moves, ...spot(e.changedTouches[0]) }));
+  on(d, 'touchcancel', (e) => put('touch taken over', { fingers: e.touches.length, moves }));
+  on(d, 'click', (e) => put('click', { on: what(e.target), client: `${r(e.clientX)},${r(e.clientY)}` }));
+  on(d, 'dblclick', () => put('dblclick'));
+  on(d, 'wheel', () => put('wheel'));
+  on(d, 'keydown', (e) => put('key', { key: e.key }));
+  for (const type of ['cancel', 'close', 'toggle']) on(d, type, (e) => put(type, { on: what(e.target), state: e.newState }));
+  on(d, 'visibilitychange', () => put(d.hidden ? 'page hidden' : 'page shown'));
+  on(window, 'error', (e) => put('error', { message: String(e.message).slice(0, 200) }), false);
+
+  const add = DOMTokenList.prototype.add, off = DOMTokenList.prototype.remove, by = () => (window.event ? window.event.type : 'no event');
+  DOMTokenList.prototype.add = function (...a) { const now = a.includes(OPEN) && !this.contains(OPEN), out = add.apply(this, a); if (now) put('PICTURE OPENS', { by: by() }); return out; };
+  DOMTokenList.prototype.remove = function (...a) { const now = a.includes(OPEN) && this.contains(OPEN); if (now) put('PICTURE CLOSES', { by: by() }); return off.apply(this, a); };
+
+  // Where things are, for aiming at them and for judging them.
+  const box = (n) => { if (!n) return null; const q = n.getBoundingClientRect(); return { x: r(q.x, 2), y: r(q.y, 2), w: r(q.width, 2), h: r(q.height, 2) }; };
+  window.__rec = { state, put, box, take: () => { const l = log; log = []; return l; }, stream: (f) => { sink = f; log.forEach(f); } };
+  put('recorder on', { ua: navigator.userAgent, dpr: devicePixelRatio, hoverNone: matchMedia('(hover: none)').matches, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  return 'on';
+})()

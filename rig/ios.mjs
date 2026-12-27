@@ -1,0 +1,74 @@
+// An iPhone simulator with Safari itself in it. Fingers are put on the glass by XCTest, through WebDriverAgent, so they reach Safari as real touches do and its bars
+// answer them. The page is read through Safari's own Web Inspector connection, through Appium, so a live site is read as it is served.
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const APPIUM = 'http://127.0.0.1:4723', WDA = 'http://127.0.0.1:8100', KEEP = 'session.json';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const info = JSON.parse(readFileSync('phone.json', 'utf8'));
+const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 300000, maxBuffer: 1e8 });
+const call = async (base, method, path, body, ms = 240000) => {
+  const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(ms) });
+  const j = await r.json().catch(() => ({})), v = j.value;
+  if (v && typeof v === 'object' && v.error) throw new Error(`${method} ${path.replace(/[0-9A-F-]{30,}/gi, '..')}: ${v.error}: ${String(v.message).slice(0, 400)}`);
+  return v;
+};
+
+let session = existsSync(KEEP) ? JSON.parse(readFileSync(KEEP, 'utf8')).id : null, wda = null;
+const appium = (method, path, body, ms) => call(APPIUM, method, `/session/${session}${path}`, body, ms);
+const onPhone = async (method, path, body, ms) => { if (!wda) wda = (await (await fetch(`${WDA}/status`)).json()).sessionId; return call(WDA, method, `/session/${wda}${path}`, body, ms); };
+
+export const start = async (say = console.log) => {
+  if (session) { try { await appium('GET', '/context', undefined, 30000); return; } catch (e) { say('the old session is gone: ' + e.message.slice(0, 120)); session = null; } }
+  const caps = {
+    platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': info.id, 'appium:platformVersion': info.ios, 'appium:deviceName': info.kind,
+    'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': `${process.cwd()}/wda/WebDriverAgentRunner-Runner.app`, 'appium:noReset': true, 'appium:newCommandTimeout': 0,
+    'appium:wdaLaunchTimeout': 900000, 'appium:wdaConnectionTimeout': 900000, 'appium:simulatorStartupTimeout': 900000, 'appium:webviewConnectTimeout': 120000, 'appium:webviewConnectRetries': 30,
+    'appium:waitForIdleTimeout': 0, 'appium:reduceMotion': false, 'appium:isHeadless': false, 'appium:simulatorTracePointer': true, 'appium:safariInitialUrl': process.env.FIRST ?? 'https://dev.idanlab.pages.dev/favicon.svg', 'appium:connectHardwareKeyboard': true,
+  };
+  const t = Date.now(), v = await call(APPIUM, 'POST', '/session', { capabilities: { alwaysMatch: caps, firstMatch: [{}] } }, 1500000);
+  session = v.sessionId; writeFileSync(KEEP, JSON.stringify({ id: session }));
+  say(`session after ${((Date.now() - t) / 1000).toFixed(0)}s`);
+  await appium('POST', '/appium/settings', { settings: { animationCoolOffTimeout: 0, waitForIdleTimeout: 0 } }).catch((e) => say('settings: ' + e.message));
+};
+export const end = async () => { if (session) await appium('DELETE', '').catch(() => {}); session = null; };
+
+// Script in the page. A function is sent as text, with its arguments.
+export const js = async (f, ...args) => {
+  const script = typeof f === 'function' ? `return (${f}).apply(null, arguments)` : f;
+  for (let i = 0; ; i++) { try { return await appium('POST', '/execute/sync', { script, args }, 120000); } catch (e) { if (i >= 2 || !/no such window|not connected|timed? ?out|context|closed/i.test(e.message)) throw e; await sleep(1500); await web(); } }
+};
+export const contexts = () => appium('GET', '/contexts');
+export const web = async () => { const c = (await contexts()).filter((x) => x.startsWith('WEBVIEW')); if (!c.length) throw new Error('no page to talk to'); await appium('POST', '/context', { name: c.at(-1) }); return c; };
+export const open = async (url) => { await appium('POST', '/url', { url }, 180000); };
+export const native = (method, path, body, ms) => onPhone(method, path, body, ms);
+
+// Fingers. Each is a list of [ms from the start, x, y] in points of the screen; they go down at the first and lift after the last.
+export const fingers = async (...tracks) => {
+  const actions = tracks.map((track, i) => {
+    const [t0, x0, y0] = track[0], a = [];
+    if (t0) a.push({ type: 'pause', duration: t0 });
+    a.push({ type: 'pointerMove', duration: 0, x: Math.round(x0), y: Math.round(y0) }, { type: 'pointerDown', button: 0 });
+    let t = t0; for (const [at, x, y] of track.slice(1)) { if (at < 0) continue; a.push({ type: 'pointerMove', duration: at - t, x: Math.round(x), y: Math.round(y) }); t = at; }
+    a.push({ type: 'pointerUp', button: 0 });
+    return { type: 'pointer', id: `finger${i + 1}`, parameters: { pointerType: 'touch' }, actions: a };
+  });
+  await onPhone('POST', '/actions', { actions });
+};
+export const turn = async (way) => onPhone('POST', '/orientation', { orientation: { upright: 'PORTRAIT', left: 'LANDSCAPE', right: 'UIA_DEVICE_ORIENTATION_LANDSCAPERIGHT' }[way] });
+export const facing = () => onPhone('GET', '/orientation');
+export const key = async (name) => appium('POST', '/execute/sync', { script: 'mobile: keys', args: [{ keys: [{ Escape: 'XCUIKeyboardKeyEscape' }[name] ?? name] }] });
+export const back = null;
+export const source = () => onPhone('GET', '/source?format=description', undefined, 600000);
+export const find = async (using, value) => { const v = await onPhone('POST', '/elements', { using, value }, 300000); return v.map((e) => e.ELEMENT ?? Object.values(e)[0]); };
+export const rect = (id) => onPhone('GET', `/element/${id}/rect`);
+export const shot = async (file) => { simctl('io', info.id, 'screenshot', '--type=png', file); };
+export const film = async (file) => {
+  const p = spawn('xcrun', ['simctl', 'io', info.id, 'recordVideo', '--codec=h264', '--force', file], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const started = new Promise((r) => { p.stderr.on('data', (b) => { if (/Recording started/.test(b)) r(); }); setTimeout(r, 20000); });
+  const over = new Promise((r) => p.on('exit', r)); await started; const t = Date.now();
+  return { t, stop: async () => { await sleep(400); p.kill('SIGINT'); await Promise.race([over, sleep(60000)]); } };
+};
+export const screen = { w: 402, h: 874 };
+export const name = `${info.kind}, iOS ${info.ios}`;
+export { simctl, info };

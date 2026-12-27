@@ -1,0 +1,51 @@
+name: live
+run-name: live ${{ inputs.phones }} for ${{ inputs.minutes }} minutes
+on:
+  workflow_dispatch:
+    inputs:
+      phones: { description: "which phones", default: '["ios26","ios27"]' }
+      minutes: { description: "how long to keep them", default: "150" }
+      sites: { description: "build main and dev as well", type: boolean, default: true }
+permissions: { contents: write, actions: read }
+jobs:
+  sites:
+    if: inputs.sites
+    strategy: { matrix: { ref: [main, dev] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Idan-Babayan/IdanLab, ref: "${{ matrix.ref }}", fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - run: npm ci && npm run build && git log -1 --format=%h > dist/built-from.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: "site-${{ matrix.ref }}", path: dist, retention-days: 3 }
+  phone:
+    strategy: { fail-fast: false, matrix: { phone: "${{ fromJSON(inputs.phones) }}" } }
+    runs-on: ${{ fromJSON('{"ios26":"macos-26-intel","ios26arm":"macos-26","ios27":"xcode-27"}')[matrix.phone] }}
+    timeout-minutes: 350
+    env:
+      PHONE: ${{ matrix.phone }}
+      IOS: ${{ matrix.phone == 'ios27' && '27.2' || '26.5' }}
+      MINUTES: ${{ inputs.minutes }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string; sw_vers; node -v; xcodebuild -version
+      - name: Appium
+        run: |
+          (cd appium && npm ci --no-fund --no-audit && npx appium driver run xcuitest download-wda -- --outdir="$PWD/../wda" --kind=sim --platform=ios) > appium-setup.txt 2>&1 || { tail -40 appium-setup.txt; exit 1; }
+          tail -5 appium-setup.txt; ls wda
+      - run: defaults write com.apple.universalaccess reduceMotion -bool false || sudo defaults write com.apple.universalaccess reduceMotion -bool false || true
+      - run: if [ "$PHONE" = ios27 ]; then for x in /Applications/Xcode_27.2.app; do [ -d $x ] && sudo xcode-select -s $x; done; fi; xcodebuild -version
+      - run: node rig/boot.mjs
+      - run: |
+          cd appium && nohup npx appium --port 4723 --log-level info:info --log-no-colors > ../appium-log.txt 2>&1 &
+          sleep 8; cat appium-log.txt | head -20
+      - run: node rig/live.mjs
+      - if: always()
+        run: mkdir -p results && cp appium-log.txt appium-setup.txt phone.json results/ 2>/dev/null; true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "live-${{ matrix.phone }}", path: results, retention-days: 7, include-hidden-files: false }
