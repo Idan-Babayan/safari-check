@@ -1,0 +1,58 @@
+// What a test does on either phone: go to a page, put fingers on it, and say after every step whether the picture or the menu is open, the page zoom, the
+// scroll position, and every resize of the window with its size. Aims are given in the page's own coordinates and turned into points of the screen here.
+import { appendFileSync, readFileSync } from 'node:fs';
+
+const RECORDER = readFileSync('rig/recorder.js', 'utf8');
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const lab = (P, OUT) => {
+  const t0 = Date.now(); let n = 0, tag = '', zero = null, bad = 0, good = 0;
+  const say = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s ${s}`);
+  const state = () => P.js('return __rec.state()');
+  const short = (s) => `picture ${s.pic}, menu ${s.menu}, zoom ${s.zoom}, y ${s.y}, x ${s.x}, window ${s.win}, layout ${s.lay}, sees ${s.vis}`;
+  const verdict = (ok, what) => { ok ? good++ : bad++; say(`${ok ? 'PASS' : 'FAIL'} ${tag}${what}`); return ok; };
+  // The page's own account since the last time: all of it to a file, what matters to the log.
+  const events = async (label) => {
+    const l = await P.js('return __rec.take()'); for (const e of l) appendFileSync(`${OUT}/events.jsonl`, JSON.stringify({ step: tag + label, ...e }) + '\n');
+    const worth = l.filter((e) => /resize|orientation|PICTURE|error|cancel|toggle|^click$|dblclick|wheel|taken|hidden|key/.test(e.e));
+    for (const e of worth) say(`       ${String(e.t).padStart(6)}ms ${e.e}${e.by ? ' by ' + e.by : ''}${e.on ? ' on ' + e.on : ''}${e.state ? ' ' + e.state : ''}${e.key ? ' ' + e.key : ''}${e.message ? ' ' + e.message : ''} | zoom ${e.zoom} y ${e.y} window ${e.win} layout ${e.lay} picture ${e.pic} menu ${e.menu}`);
+    return l;
+  };
+  const shot = async (label) => { try { await P.shot(`${OUT}/${String(++n).padStart(2, '0')}-${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`); } catch (e) { say('no picture: ' + e.message.slice(0, 100)); } };
+  // One thing done to the phone, then what came of it.
+  const step = async (label, f, { settle = 1100, photo = true } = {}) => {
+    await f(); await sleep(settle); const s = await state(); say(`${tag}${label}: ${short(s)}`); const l = await events(label); if (photo) await shot(label); return { ...s, events: l };
+  };
+  const visit = async (url, wait = 2500) => { await P.open(url); await sleep(wait); await P.js(`return (${RECORDER})`); await sleep(300); await P.js('return __rec.take()'); const s = await state(); say(`${tag}at ${url.replace(/^https?:\/\//, '')}: ${short(s)}`); return s; };
+
+  // Where the page's corner is on the screen, asked with a finger: it goes down, slides a little sideways and back, and says where it was in both.
+  const corner = async () => {
+    const s = await state(); if (zero && zero.win === s.win && zero.zoom === s.zoom) return zero;
+    const w = Math.max(P.screen.w, P.screen.h), wide = s.lay && Number(s.win.split('x')[0]) > Number(s.win.split('x')[1]), X = wide ? w * 0.5 : P.screen.w / 2, Y = wide ? P.screen.w * 0.55 : w * 0.5;
+    await P.fingers([[0, X, Y], [60, X, Y], [200, X + 14, Y], [340, X, Y], [420, X, Y]]); await sleep(250);
+    const l = (await P.js('return __rec.take()')).filter((e) => e.e === 'touch down'); if (!l.length) throw new Error('the finger did not reach the page');
+    const [cx, cy] = l[0].client.split(',').map(Number), now = await state(), [ox, oy] = now.vis.split(' at ')[1].split(',').map(Number);
+    zero = { win: now.win, zoom: now.zoom, x: X - (cx - ox) * now.zoom, y: Y - (cy - oy) * now.zoom }; say(`${tag}the page's corner is at ${zero.x.toFixed(1)},${zero.y.toFixed(1)} on the screen (window ${now.win}, zoom ${now.zoom})`); return zero;
+  };
+  const screenOf = async (x, y) => { const z = await corner(), s = await state(), [ox, oy] = s.vis.split(' at ')[1].split(',').map(Number); return [z.x + (x - ox) * s.zoom, z.y + (y - oy) * s.zoom]; };
+  const box = (sel, i = 0) => P.js((q, k) => __rec.box(document.querySelectorAll(q)[k]), sel, i);
+  const tapAt = async (x, y) => { await P.fingers([[0, x, y], [70, x, y]]); };
+  const tap = async (sel, i = 0) => { const b = await box(sel, i); if (!b) throw new Error('nothing there: ' + sel); const [x, y] = await screenOf(b.x + b.w / 2, b.y + b.h / 2); await tapAt(x, y); return [x, y]; };
+  const doubleTap = async (x, y) => { await P.fingers([[[0, x, y], [50, x, y]], [[150, x, y], [200, x, y]]]); };
+  const drag = async (x1, y1, x2, y2, ms = 400, hold = 0) => { const t = [[0, x1, y1], [40, x1, y1], [40 + ms, x2, y2]]; if (hold) t.push([40 + ms + hold, x2, y2]); await P.fingers(t); };
+  // Two fingers either side of a point, going from one distance apart to another.
+  const pinch = async (x, y, from, to, { angle = 90, ms = 700, hold = 60 } = {}) => {
+    const a = (angle * Math.PI) / 180, dx = Math.cos(a) / 2, dy = Math.sin(a) / 2, f = (s) => [[0, x + s * dx * from, y + s * dy * from], [80, x + s * dx * from, y + s * dy * from], [80 + ms, x + s * dx * to, y + s * dy * to], [80 + ms + hold, x + s * dx * to, y + s * dy * to]];
+    await P.fingers(f(-1), f(1));
+  };
+  // Scrolls by hand until the element's middle is near a height of the window (0 the top, 1 the bottom).
+  const bring = async (sel, where = 0.5, i = 0) => {
+    for (let k = 0; k < 14; k++) {
+      const b = await box(sel, i), s = await state(), h = Number(s.win.split('x')[1]), off = b.y + b.h / 2 - h * where; if (Math.abs(off) < 40) return b;
+      const z = await corner(), room = h * 0.5, d = Math.max(-room, Math.min(room, off)), mid = z.y + h * 0.5; await drag(P.screen.w * 0.12 + z.x, mid + d / 2, P.screen.w * 0.12 + z.x, mid - d / 2, 350, 260); await sleep(500);
+    }
+    return box(sel, i);
+  };
+  const film = async (label) => { let f = null; try { f = await P.film(`${OUT}/${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.mp4`); } catch (e) { say('no film: ' + e.message.slice(0, 100)); } return { stop: async () => { try { if (f) await f.stop(); } catch (e) { say('the film: ' + e.message.slice(0, 100)); } } }; };
+  return { P, OUT, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
+};

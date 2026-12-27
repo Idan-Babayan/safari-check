@@ -6,7 +6,8 @@
   const fingers = new Map();
   let picture = null, pose = null, scale = 1, x = 0, y = 0;
 
-  const frame = () => ({ scale: String(scale), translate: `${x}px ${y}px` });
+  // From where the picture is now to another pose, or to the same one: a held animation shows its first keyframe.
+  const move = (toScale = scale, toX = x, toY = y) => ({ scale: [String(scale), String(toScale)], translate: [`${x}px ${y}px`, `${toX}px ${toY}px`] });
   // Between the fingers: where the middle is, and how far apart they are.
   const grip = () => {
     const [a, b] = [...fingers.values()];
@@ -39,8 +40,8 @@
     // Larger than the screen it covers it, smaller it stays on it. At its fitted size it is back in its place.
     x = scale === 1 ? 0 : within(now.x - cx - (was.x - cx - x) * grown, Math.abs(w * scale - innerWidth) / 2);
     y = scale === 1 ? 0 : within(now.y - cy - (was.y - cy - y) * grown, Math.abs(h * scale - innerHeight) / 2);
-    if (pose) pose.effect.setKeyframes([frame()]);
-    else { pose = picture.animate([frame()], { duration: 1, fill: 'both' }); pose.pause(); }
+    if (pose) pose.effect.setKeyframes(move());
+    else { pose = picture.animate(move(), { duration: 1, fill: 'both' }); pose.pause(); }
   }, true);
 
   const lift = (event) => { fingers.delete(event.pointerId); };
@@ -53,9 +54,8 @@
       if (document.body.classList.contains(OPEN) || !picture) return;
       if (pose && picture.isConnected) {
         const { transitionDuration, transitionTimingFunction } = getComputedStyle(picture);
-        const home = picture.animate([frame(), { scale: '1', translate: '0px 0px' }], { duration: parseFloat(transitionDuration) * 1000, easing: transitionTimingFunction, fill: 'both' });
+        picture.animate(move(1, 0, 0), { duration: parseFloat(transitionDuration) * 1000, easing: transitionTimingFunction, fill: 'both' });
         pose.cancel();
-        home.play();
       }
       forget();
     }).observe(document.body, { attributeFilter: ['class'] });

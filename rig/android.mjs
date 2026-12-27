@@ -53,9 +53,14 @@ export const open = async (url) => { if (!socket) await connect(console.log); aw
 export const fingers = async (...tracks) => {
   const px = (v) => Math.round(v * density);
   const actions = tracks.map((track, i) => {
-    const [t0, x0, y0] = track[0], a = []; if (t0) a.push({ type: 'pause', duration: t0 });
-    a.push({ type: 'pointerMove', duration: 0, x: px(x0), y: px(y0) }, { type: 'pointerDown', button: 0 });
-    let t = t0; for (const [at, x, y] of track.slice(1)) { a.push({ type: 'pointerMove', duration: at - t, x: px(x), y: px(y) }); t = at; } a.push({ type: 'pointerUp', button: 0 });
+    const strokes = Array.isArray(track[0][0]) ? track : [track], a = []; let t = 0;
+    for (const stroke of strokes) {
+      const [t1, x1, y1] = stroke[0]; if (t1 > t) a.push({ type: 'pause', duration: t1 - t }); t = t1;
+      a.push({ type: 'pointerMove', duration: 0, x: px(x1), y: px(y1) }, { type: 'pointerDown', button: 0 });
+      let [lx, ly] = [x1, y1];
+      for (const [at, x, y] of stroke.slice(1)) { a.push(x === lx && y === ly ? { type: 'pause', duration: at - t } : { type: 'pointerMove', duration: at - t, x: px(x), y: px(y) }); [t, lx, ly] = [at, x, y]; }
+      a.push({ type: 'pointerUp', button: 0 });
+    }
     return { type: 'pointer', id: `finger${i + 1}`, parameters: { pointerType: 'touch' }, actions: a };
   });
   await appium('POST', '/actions', { actions });
