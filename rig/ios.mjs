@@ -1,7 +1,7 @@
 // An iPhone simulator with Safari itself in it. Fingers are put on the glass by XCTest, through WebDriverAgent, so they reach Safari as real touches do and its bars
 // answer them. The page is read through Safari's own Web Inspector connection, through Appium, so a live site is read as it is served.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 
 const APPIUM = 'http://127.0.0.1:4723', WDA = 'http://127.0.0.1:8100', KEEP = 'session.json';
@@ -76,11 +76,20 @@ export const source = () => onPhone('GET', '/source?format=description', undefin
 export const find = async (using, value) => { const v = await onPhone('POST', '/elements', { using, value }, 300000); return v.map((e) => e.ELEMENT ?? Object.values(e)[0]); };
 export const rect = (id) => onPhone('GET', `/element/${id}/rect`);
 export const shot = async (file) => { simctl('io', info.id, 'screenshot', '--type=png', file); };
+// The simulator films at full size, some 40 MB a minute. Small films travel: ffmpeg comes from PyPI once, and a film it cannot shrink stays as it is.
+const squeeze = (file) => {
+  try {
+    const at = 'ffm/imageio_ffmpeg/binaries'; if (!existsSync(at)) execFileSync('python3', ['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '--target', 'ffm', 'imageio-ffmpeg==0.8.2'], { timeout: 240000, stdio: 'pipe' });
+    const bin = `${at}/${readdirSync(at).find((f) => f.startsWith('ffmpeg'))}`, small = file.replace('.mp4', '.small.mp4');
+    execFileSync(bin, ['-y', '-loglevel', 'error', '-i', file, '-vf', 'scale=432:-2,fps=30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '29', '-an', '-movflags', '+faststart', small], { timeout: 400000, stdio: 'pipe' });
+    if (statSync(small).size > 10000) renameSync(small, file);
+  } catch (e) { console.log('the film stays large: ' + String(e.stderr ?? e.message).slice(0, 200)); }
+};
 export const film = async (file) => {
   const p = spawn('xcrun', ['simctl', 'io', info.id, 'recordVideo', '--codec=h264', '--force', file], { stdio: ['ignore', 'pipe', 'pipe'] });
   const started = new Promise((r) => { p.stderr.on('data', (b) => { if (/Recording started/.test(b)) r(); }); setTimeout(r, 20000); });
   const over = new Promise((r) => p.on('exit', r)); await started; const t = Date.now();
-  return { t, stop: async () => { await sleep(400); p.kill('SIGINT'); await Promise.race([over, sleep(60000)]); } };
+  return { t, stop: async () => { await sleep(400); p.kill('SIGINT'); await Promise.race([over, sleep(60000)]); if (existsSync(file)) squeeze(file); } };
 };
 export const screen = { w: 402, h: 874 };
 export const name = `${info.kind}, iOS ${info.ios}`;
