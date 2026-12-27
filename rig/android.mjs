@@ -16,13 +16,17 @@ const call = async (method, path, body, ms = 240000) => {
 const appium = (method, path, body, ms) => call(method, `/session/${session}${path}`, body, ms);
 
 export const start = async (say = console.log) => {
-  if (session) { try { await appium('GET', '/context', undefined, 30000); return connect(say); } catch { say('the old session is gone'); session = null; } }
+  if (session) { try { await appium('GET', '/context', undefined, 30000); await connect(say); return tidy(say); } catch { say('the old session is gone'); session = null; } }
   const t = Date.now(), v = await call('POST', '/session', { capabilities: { alwaysMatch: {
     platformName: 'Android', 'appium:automationName': 'UiAutomator2', 'appium:udid': 'emulator-5554', 'appium:noReset': true, 'appium:newCommandTimeout': 0, 'appium:adbExecTimeout': 120000, 'appium:uiautomator2ServerLaunchTimeout': 180000,
     'appium:uiautomator2ServerInstallTimeout': 180000, 'appium:autoLaunch': false, 'appium:skipDeviceInitialization': false, 'appium:settings[waitForIdleTimeout]': 0, 'appium:settings[actionAcknowledgmentTimeout]': 0 }, firstMatch: [{}] } }, 600000);
   session = v.sessionId; writeFileSync(KEEP, JSON.stringify({ id: session })); say(`session after ${((Date.now() - t) / 1000).toFixed(0)}s`);
   adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', process.env.FIRST ?? 'https://dev.idanlab.pages.dev/favicon.svg', 'com.android.chrome');
-  await sleep(4000); await connect(say);
+  await sleep(4000); await connect(say); await tidy(say);
+};
+// Chrome's own cards over the page (its notifications, a tip) are answered no.
+export const tidy = async (say = console.log) => {
+  for (let i = 0; i < 4; i++) { const no = await find('xpath', '//*[@text="No thanks" or @text="Not now" or @text="Got it" or @text="Close" or @text="Dismiss"]').catch(() => []); if (!no.length) return; await appium('POST', `/element/${no[0]}/click`, {}).catch(() => {}); say('a card of Chrome's was put away'); await sleep(1200); }
 };
 export const end = async () => { if (session) await appium('DELETE', '').catch(() => {}); session = null; };
 

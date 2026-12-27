@@ -24,6 +24,7 @@ $A shell settings put global stay_on_while_plugged_in 7
 $A shell settings put secure immersive_mode_confirmations confirmed
 $A shell settings put system show_touches 1
 $A shell svc power stayon true
+$A shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
 $A shell am set-debug-app --persistent com.android.chrome
 $A shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-features=NotificationPermissionVariant" > /data/local/tmp/chrome-command-line'
 $A shell dumpsys package com.android.chrome | grep -m1 versionName
