@@ -23,6 +23,8 @@ for try in 1 2; do
 done
 [ $up = 1 ] || exit 1
 echo "booted after $((SECONDS - t0))s"
+# Minutes after a first boot the Play Store updates Google Play services, and Android stops Chrome with it. So no store on this phone.
+$A shell pm disable-user --user 0 com.android.vending
 $A shell settings put system accelerometer_rotation 0
 $A shell settings put system user_rotation 0
 $A shell settings put global stay_on_while_plugged_in 7
