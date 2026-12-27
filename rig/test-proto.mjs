@@ -1,0 +1,59 @@
+// A prototype for the open picture passes when the picture follows the fingers and nothing else changes size, it shuts only on a tap, its button, Escape, Android's
+// back gesture or a turn, the writeup is then where and as large as it was, and the button and the caption stay in reach.
+import { readFileSync } from 'node:fs';
+import { lab, sleep } from './steps.mjs';
+
+const IMG = 'starlight-image-zoom-zoomable img', CLOSE = '.starlight-image-zoom-dialog .starlight-image-zoom-control', FOLLOW = readFileSync('rig/follow.js', 'utf8');
+const near = (a, b, by) => Math.abs(a - b) <= by;
+
+// How far the picture strayed from under the fingers, in points: the spot of it that was between them at the start of the gesture, against where they are now.
+export const judge = (rows, W) => {
+  const groups = new Map(); for (const r of rows) { const k = `${r.g}/${r.f.length}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  const out = [];
+  for (const g of groups.values()) {
+    if (g.length < 3) continue; const mid = (r) => [r.f.reduce((s, p) => s + p[0], 0) / r.f.length, r.f.reduce((s, p) => s + p[1], 0) / r.f.length], apart = (r) => (r.f.length > 1 ? Math.hypot(r.f[0][0] - r.f[1][0], r.f[0][1] - r.f[1][1]) : 1);
+    const a = g[0], m0 = mid(a), q = [(m0[0] - a.img[0]) / a.img[2], (m0[1] - a.img[1]) / a.img[3]]; let worst = 0, size = 0, travel = 0;
+    for (const r of g) { const m = mid(r); worst = Math.max(worst, Math.hypot(r.img[0] + q[0] * r.img[2] - m[0], r.img[1] + q[1] * r.img[3] - m[1])); if (r.f.length > 1) size = Math.max(size, Math.abs(r.img[2] / a.img[2] / (apart(r) / apart(a)) - 1)); travel = Math.max(travel, Math.hypot(m[0] - m0[0], m[1] - m0[1])); }
+    out.push({ fingers: a.f.length, frames: g.length, strays: +worst.toFixed(1), sizeOff: +(size * 100).toFixed(1), travel: +travel.toFixed(0), from: a.img[2] / W, to: g.at(-1).img[2] / W, zoom: Math.max(...g.map((r) => r.zoom)), still: ['button', 'caption', 'header'].every((k) => g.every((r) => !a[k] || (near(r[k][2], a[k][2], 0.6) && near(r[k][3], a[k][3], 0.6) && near(r[k][0], a[k][0], 0.6) && near(r[k][1], a[k][1], 0.6)))) });
+  }
+  return out;
+};
+
+export const proto = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap', 'button', 'Escape', 'back', 'turn', 'double tap'], film = true } = {}) => {
+  const L = lab(P, OUT), { say, verdict } = L;
+  for (const way of ways) for (const end of ends) {
+    if (end === 'back' && !P.back) continue;
+    L.tagged(`${tag} ${way}, shut by ${end}: `); let f = null;
+    try {
+      await L.face(way); await L.visit(url); await P.js(`return (${FOLLOW})`); if (film) f = await L.film('film');
+      await L.bring(IMG, 0.45); const before = await L.step('ready', async () => {}, { photo: false }); await L.corner();
+      const opened = await L.step('tapped the picture', () => L.tap(IMG)); if (!verdict(opened.pic === 'open', 'a tap opens the picture')) continue;
+      const pic = () => L.box('.starlight-image-zoom-image'), fit = await pic(), button0 = await L.box(CLOSE), caption0 = await L.box('.starlight-image-zoom-dialog figcaption'), [ww, wh] = opened.win.split('x').map(Number); await P.js('return __follow.take()');
+      // Two fingers, off the picture's middle, so that a picture that grew about its own middle would slide away from under them.
+      const [x, y] = await L.screenOf(fit.x + fit.w * 0.36, fit.y + fit.h * 0.42), r = Math.min(wh, ww) < 420 && way !== 'upright' ? 0.8 : 1;
+      let s = await L.step('pinched open', () => L.pinch(x, y, 90 * r, 230 * r, { angle: way === 'upright' ? 90 : 0, hold: 200 })); let j = judge(await P.js('return __follow.take()'), fit.w); say(`       ${JSON.stringify(j)}`);
+      const big = await pic(), two = j.filter((g) => g.fingers === 2 && g.to > 1.3);
+      verdict(s.pic === 'open' && s.zoom === 1, `it stays open and the page is not magnified (zoom ${s.zoom})`); verdict(near(big ? big.w / fit.w : 0, 230 / 90, 0.12), `the picture grew as the fingers spread, ${(big ? big.w / fit.w : 0).toFixed(2)} times for ${(230 / 90).toFixed(2)}`);
+      verdict(two.length > 0 && two.every((g) => g.strays <= 3 && g.sizeOff <= 2 && g.still && g.zoom === 1), 'it stayed under the two fingers, and nothing else moved or changed size');
+      s = await L.step('dragged with one finger', () => L.drag(x + 60, y + 30, x - 30, y - 40, 420, 250)); j = judge(await P.js('return __follow.take()'), fit.w).filter((g) => g.fingers === 1 && g.travel > 20); say(`       ${JSON.stringify(j)}`);
+      verdict(s.pic === 'open' && j.length > 0 && j.every((g) => g.strays <= 3 && g.still && g.zoom === 1), 'it stayed under the one finger, and nothing else moved or changed size');
+      // Hard strokes in all four directions, the ones that move a browser's bar.
+      for (const [dx, dy] of [[0, -300], [0, 300], [-260, 0], [260, 0]]) { const k = way === 'upright' ? 1 : 0.6; await L.drag(x - (dx * k) / 2, y - (dy * k) / 2, x + (dx * k) / 2, y + (dy * k) / 2, 180); await sleep(350); }
+      s = await L.step('four hard strokes', async () => {}); const b = await L.box(CLOSE), c = await L.box('.starlight-image-zoom-dialog figcaption'), reach = await P.js((q) => { const n = document.querySelector(q), v = n.getBoundingClientRect(), hit = document.elementFromPoint(v.x + v.width / 2, v.y + v.height / 2), k = document.querySelector('.starlight-image-zoom-dialog figcaption').getBoundingClientRect(), h2 = document.elementFromPoint(k.x + k.width / 2, k.y + 12); return { button: n.contains(hit), caption: Boolean(h2 && h2.closest('figcaption')) }; }, CLOSE);
+      verdict(s.pic === 'open' && s.zoom === 1 && s.y === opened.y, `still open after them, the writeup behind it unmoved (y ${s.y})`);
+      verdict(b && button0 && near(b.w, button0.w, 0.6) && near(b.x + b.w, Number(s.win.split('x')[0]) - (opened.win.split('x')[0] - button0.x - button0.w), 1) && near(b.y, button0.y, 1) && reach.button, 'the close button is where it was, and on top'); verdict(c && caption0 && near(c.w, caption0.w, 0.6) && near(c.h, caption0.h, 0.6) && reach.caption, 'so is the caption');
+      if (end === 'tap') s = await L.step('tapped', () => L.tapAt(x, y));
+      if (end === 'double tap') s = await L.step('tapped twice', () => L.doubleTap(x, y));
+      if (end === 'button') s = await L.step('tapped its button', () => L.tap(CLOSE));
+      if (end === 'Escape') s = await L.step('pressed Escape', () => P.key('Escape'));
+      if (end === 'back') s = await L.step('swiped back from the edge', () => P.fingers([[0, 1, P.screen.h * 0.6], [40, 1, P.screen.h * 0.6], [260, 190, P.screen.h * 0.6], [330, 190, P.screen.h * 0.6]]));
+      if (end === 'turn') { s = await L.step('turned', async () => { await L.face(way === 'upright' ? 'left' : 'upright'); }, { settle: 1200 }); }
+      verdict(s.pic === 'shut', `${end} shuts it`); const by = s.events.find((e) => e.e === 'PICTURE CLOSES'); say(`       shut by ${by ? by.by : 'nothing'}`);
+      if (end === 'turn') { await L.face(way); await sleep(1000); s = await L.step('turned back', async () => {}); }
+      const left = await P.js(() => ({ dialogs: document.querySelectorAll('.starlight-image-zoom-dialog').length, body: document.body.getAttribute('style') || '', header: document.querySelector('header').getAttribute('style') || '', at: location.pathname }));
+      verdict(s.zoom === 1 && (end === 'turn' ? near(s.y, before.y, 400) : near(s.y, opened.y, 1)), `the writeup is as large as it was and where it was (zoom ${s.zoom}, y ${before.y} then ${s.y})`); verdict(left.dialogs === 0 && !/overflow|width/.test(left.body), `nothing is left over (${JSON.stringify(left)})`);
+      if (end === 'back') verdict(left.at === new URL(url).pathname, 'the page itself did not go back');
+    } catch (e) { say(`BROKE ${end}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); } finally { if (f) await f.stop(); }
+  }
+  await P.turn('upright').catch(() => {}); const { good, bad } = L.score(); say(`PROTOTYPE ${tag} ${bad ? `${bad} of ${good + bad} FAILED` : `ALL ${good} PASSED`}`); return { good, bad };
+};

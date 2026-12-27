@@ -75,7 +75,12 @@ export const fingers = async (...tracks) => {
   });
   await appium('POST', '/actions', { actions });
 };
-export const turn = async (way) => { adb('shell', 'settings', 'put', 'system', 'user_rotation', { upright: '0', left: '1', right: '3' }[way]); await sleep(1500); };
+// The display is turned by the system, as the phone's own sensor would ask it to. UiAutomator2 holds the rotation while it runs, so it is the one asked.
+export const turn = async (way) => {
+  const z = { upright: 0, left: 90, right: 270 }[way], now = () => Number(/mCurrentRotation=ROTATION_(\d+)/.exec(adb('shell', 'dumpsys', 'window', 'displays'))?.[1]);
+  if (now() === z) return; await appium('POST', '/rotation', { x: 0, y: 0, z }).catch((e) => console.log('rotation: ' + e.message.slice(0, 160)));
+  for (let i = 0; i < 20 && now() !== z; i++) await sleep(300); if (now() !== z) { adb('shell', 'settings', 'put', 'system', 'user_rotation', String(z / 90)); await sleep(1500); } if (now() !== z) throw new Error(`the phone did not turn ${way}: it is at ${now()}`); await sleep(1200);
+};
 export const facing = async () => adb('shell', 'settings', 'get', 'system', 'user_rotation').trim();
 export const key = async (name) => { adb('shell', 'input', 'keyevent', { Escape: '111' }[name]); };
 export const back = async () => { adb('shell', 'input', 'keyevent', '4'); };

@@ -53,6 +53,8 @@ export const lab = (P, OUT) => {
     }
     return box(sel, i);
   };
+  // The phone turned, and the page with it.
+  const face = async (way) => { await P.turn(way); zero = null; await sleep(1500); const w = await P.js('return [innerWidth, innerHeight]'); if ((way === 'upright') !== (w[1] > w[0])) throw new Error(`the page did not turn ${way}: ${w}`); };
   const film = async (label) => { let f = null; try { f = await P.film(`${OUT}/${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.mp4`); } catch (e) { say('no film: ' + e.message.slice(0, 100)); } return { stop: async () => { try { if (f) await f.stop(); } catch (e) { say('the film: ' + e.message.slice(0, 100)); } } }; };
-  return { P, OUT, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
+  return { P, OUT, face, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
 };

@@ -37,9 +37,10 @@
     // The point of the picture between the fingers stays between them.
     const cx = picture.offsetLeft + w / 2, cy = picture.offsetTop + h / 2, grown = next / scale;
     scale = next;
-    // Larger than the screen it covers it, smaller it stays on it. At its fitted size it is back in its place.
-    x = scale === 1 ? 0 : within(now.x - cx - (was.x - cx - x) * grown, Math.abs(w * scale - innerWidth) / 2);
-    y = scale === 1 ? 0 : within(now.y - cy - (was.y - cy - y) * grown, Math.abs(h * scale - innerHeight) / 2);
+    // The enlarged picture always covers the place it had when it fitted. So it is never lost off the screen, two fingers that stay where they are never
+    // reach that limit, and at its fitted size it is back in its place.
+    x = within(now.x - cx - (was.x - cx - x) * grown, ((scale - 1) * w) / 2);
+    y = within(now.y - cy - (was.y - cy - y) * grown, ((scale - 1) * h) / 2);
     if (pose) pose.effect.setKeyframes(move());
     else { pose = picture.animate(move(), { duration: 1, fill: 'both' }); pose.pause(); }
   }, true);

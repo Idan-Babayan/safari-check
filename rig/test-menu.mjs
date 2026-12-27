@@ -21,7 +21,7 @@ export const menu = async (P, OUT, url, { ways = ['upright', 'left', 'right'], b
   for (const way of ways) for (const bar of bars) {
     L.tagged(`${label}${way}, bar ${bar}: `); let f = null;
     try {
-      await P.turn(way); L.forget(); await sleep(1500); await L.visit(url); if (film) f = await L.film('film');
+      await L.face(way); await L.visit(url); if (film) f = await L.film('film');
       if (bar === 'small') { const z = await L.corner(), s = await L.state(), [w, h] = s.win.split('x').map(Number); for (let i = 0; i < 2; i++) { await L.drag(z.x + w * 0.5, z.y + h * 0.75, z.x + w * 0.5, z.y + h * 0.3, 300); await sleep(900); } }
       const s0 = await L.step('before the menu', async () => {}, { photo: false }); await L.corner();
       if (!verdict(await openMenu('menu button tapped'), 'the button opens the menu')) continue;
@@ -44,11 +44,11 @@ export const menu = async (P, OUT, url, { ways = ['upright', 'left', 'right'], b
   if (turns) for (const [from, to] of [['upright', 'left'], ['left', 'upright'], ['upright', 'right'], ['right', 'upright']]) {
     L.tagged(`${label}turned ${from} to ${to}: `); let f = null;
     try {
-      await P.turn(from); L.forget(); await sleep(1500); await L.visit(url); if (film) f = await L.film('film');
+      await L.face(from); await L.visit(url); if (film) f = await L.film('film');
       // A link of the page itself, in the part that an open menu makes inert: the pager's at the foot of the page.
       await P.js(`document.querySelector('.pagination-links a[rel=next]').scrollIntoView({ block: 'center', behavior: 'instant' })`); await sleep(900);
       if (!verdict(await openMenu('menu button tapped'), 'the button opens the menu')) continue;
-      const s = await L.step(`turned ${to}`, async () => { await P.turn(to); L.forget(); }, { settle: 2500 }); verdict(s.menu === 'shut', 'the turn shuts the menu');
+      const s = await L.step(`turned ${to}`, async () => { await L.face(to); }, { settle: 1200 }); verdict(s.menu === 'shut', 'the turn shuts the menu');
       const next = '.pagination-links a[rel=next]', want = await P.js((q) => document.querySelector(q).pathname, next); await P.js((q) => document.querySelector(q).scrollIntoView({ block: 'center', behavior: 'instant' }), next); await sleep(900);
       await L.step('before the link', async () => {}, { settle: 100 });
       await L.tap(next); let at = ''; for (let i = 0; i < 20; i++) { await sleep(600); try { at = await P.js('return location.pathname'); } catch {} if (at === want) break; } verdict(at === want, `the next tap on a link works (now at ${at})`);
