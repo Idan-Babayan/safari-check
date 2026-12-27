@@ -37,6 +37,9 @@ export const proto = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap
       verdict(two.length > 0 && two.every((g) => g.strays <= 3 && g.sizeOff <= 2 && g.still && g.zoom === 1), 'it stayed under the two fingers, and nothing else moved or changed size');
       s = await L.step('dragged with one finger', () => L.drag(x + 60, y + 30, x - 30, y - 40, 420, 250)); j = judge(await P.js('return __follow.take()'), fit.w).filter((g) => g.fingers === 1 && g.travel > 20); say(`       ${JSON.stringify(j)}`);
       verdict(s.pic === 'open' && j.length > 0 && j.every((g) => g.strays <= 3 && g.still && g.zoom === 1), 'it stayed under the one finger, and nothing else moved or changed size');
+      // A finger that rests before it moves, as a careful reader's does. Left to itself Safari takes such a touch away from the page and sends a click for it.
+      s = await L.step('rested, then dragged slowly', () => P.fingers([[0, x, y], [380, x, y], [1150, x + 44, y + 30], [1300, x + 44, y + 30]])); j = judge(await P.js('return __follow.take()'), fit.w).filter((g) => g.fingers === 1 && g.travel > 20); say(`       ${JSON.stringify(j)}`);
+      if (!verdict(s.pic === 'open' && j.length > 0 && j.every((g) => g.strays <= 3 && g.still && g.zoom === 1) && !s.events.some((e) => e.e === 'touch taken over'), 'a slow drag is followed as well, and nobody takes the touch away')) continue;
       // Hard strokes in all four directions, the ones that move a browser's bar. They start clear of the edges, where a stroke is the phone's own back gesture.
       const mx = way === 'upright' ? P.screen.w / 2 : P.screen.h / 2, my = way === 'upright' ? P.screen.h / 2 : P.screen.w * 0.55;
       for (const [dx, dy] of [[0, -300], [0, 300], [-240, 0], [240, 0]]) { const k = way === 'upright' ? 1 : 0.6; await L.drag(mx - (dx * k) / 2, my - (dy * k) / 2, mx + (dx * k) / 2, my + (dy * k) / 2, 180); await sleep(350); }
