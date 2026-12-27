@@ -8,7 +8,8 @@
 // picture writes no attribute (css.md, "No frame writes an attribute").
 (() => {
   const OPEN = 'starlight-image-zoom-opened';
-  const SLOP = 8, TAP = 500;
+  // Points a finger may slip in a tap, milliseconds a tap may last, and how far the picture grows: as far as Safari and Chrome let a page be magnified.
+  const SLOP = 8, TAP = 500, MOST = 5;
   let dialog = null, picture = null, source = null, pose = null, width = 0;
   let scale = 1, x = 0, y = 0, was = null, tap = null;
 
@@ -36,9 +37,7 @@
     event.preventDefault();
     const now = grip(event.touches), w = picture.offsetWidth, h = picture.offsetHeight;
     if (tap && Math.hypot(now.x - tap.x, now.y - tap.y) > SLOP) tap = null;
-    // At least three times its fitted size, and up to its own pixels.
-    const most = Math.max(3, (source?.naturalWidth ?? w) / w);
-    const next = was.apart && now.apart ? Math.max(1, Math.min(most, scale * (now.apart / was.apart))) : scale;
+    const next = was.apart && now.apart ? Math.max(1, Math.min(MOST, scale * (now.apart / was.apart))) : scale;
     // The point of the picture between the fingers stays between them. And the enlarged picture always covers the place it had when it fitted: so it is never lost off
     // the screen, two fingers that stay where they are never reach that limit, and at its fitted size it is back in its place.
     const cx = picture.offsetLeft + w / 2, cy = picture.offsetTop + h / 2, grown = next / scale;
