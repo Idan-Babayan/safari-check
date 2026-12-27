@@ -1,0 +1,3 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>plain</title>
+<style>body { margin: 0 } #a { height: 100vh; background: #ddd } .none { touch-action: none }</style></head><body><div id="a" class="none">nothing here</div>
+<script>window.n = { down: 0, up: 0, cancel: 0, click: 0, mousedown: 0 }; for (const [k, t] of [['down', 'pointerdown'], ['up', 'pointerup'], ['cancel', 'pointercancel'], ['click', 'click'], ['mousedown', 'mousedown']]) addEventListener(t, () => { n[k]++; }, { capture: true, passive: true });</script></body></html>
