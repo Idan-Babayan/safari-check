@@ -1,6 +1,51 @@
 # safari-check
 
-Temporary. Drives Safari on iPhone simulators and Chrome on an Android phone, on GitHub's machines and with real touches, to see how the phone menu and the image zoom of idanlab.dev behave there.
+Touches on simulated phones, for [idanlab.dev](https://idanlab.dev): Safari on the iPhone simulator (iOS 26.5 and 27.2) and Chrome on an Android emulator, on GitHub's machines. A phone-sized window of a desktop browser has no bar that moves and sends none of Safari's extra clicks, so a change to anything a finger does is checked here before it goes to production.
 
-- `check.yml` runs the whole check once on fresh machines: `phones` says which, `parts` which of `menu`, `picture` (the live sites), `fixed` (dev with the two prototypes in `rig/proto-a.js` and `rig/proto-b.js`) and `busy`. The summary is in the job's log, on the lines that start with `#####`.
-- `live.yml` keeps booted phones and runs what is pushed to `jobs/`, once each. The results come back on the `out-*` branches.
+The fingers are put on the glass by the phone's own system, so the browser and its bars answer them. The site is read as it is deployed, with nothing put into it but a recorder that only listens.
+
+## Run it
+
+1. Push the change to `dev`, and wait until [the preview](https://dev.idanlab.pages.dev) serves it.
+2. Start the check with "Run workflow" on [its page](https://github.com/Idan-Babayan/safari-check/actions/workflows/check.yml), or:
+
+   ```sh
+   gh workflow run check.yml -R Idan-Babayan/safari-check
+   ```
+
+   It takes three inputs, and the defaults are the whole check on the preview:
+
+   | Input | Says | Default |
+   | --- | --- | --- |
+   | `phones` | which phones | `["android","ios26","ios27"]` |
+   | `parts` | which tests | `menu picture press` |
+   | `site` | which site | `https://dev.idanlab.pages.dev` |
+
+3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step.
+
+Android takes about 15 minutes, and an iPhone about 35, half of that waiting for the Mac to settle after its phone has booted.
+
+## What it tests
+
+- `menu`: the phone menu, upright and sideways both ways round, with the browser's bar large and small. The list scrolls to its end, the icons at its foot are clear of the phone's own bar and answer a tap, and a turn shuts the menu and leaves the page alive.
+- `picture`: a picture opened from a writeup. It stays under two fingers and under one, quick or slow, while nothing else moves or changes size. It shuts only on a tap, its button, Escape, Android's back gesture or a turn, and the writeup is then where it was and as large as it was.
+- `press`: a long press on a picture in the writeup still brings the browser's own menu. What it brings on an open picture is only reported.
+- `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
+
+## When a run is red
+
+- `FAIL` in the log is the site: a finger did something, and the page did not answer as it should.
+- `BROKE` is the test itself, or its phone. Run that phone again before looking for a fault in the site.
+- A job cancelled after 15 minutes got no machine: now and then GitHub has no Mac to give. Run that phone again, with `-f phones='["ios27"]'`.
+
+## Quick rounds
+
+`live.yml` keeps booted phones for as long as `minutes` says, and runs every script pushed to `jobs/` once, so a fix can be tried in minutes. A script named `x@ios.mjs` runs on iPhones alone, `x@android.mjs` on Android. What it prints and photographs comes back on the branch `out-<phone>-<run>`, and a file called `jobs/STOP` ends the run. `rig/sites.mjs` serves a build of the site there with a script of ours put in, for a fix that is not on `dev`.
+
+## What it cannot do
+
+It cannot press Escape on an iPhone, the phone's home indicator is missing from its screenshots, and it says nothing about how a gesture feels. The last word is a real phone.
+
+## Keep it clean
+
+This repository is public. No token, secret or personal detail goes in it, or in what a run prints.
