@@ -60,13 +60,13 @@ export const fingers = async (...tracks) => {
   const actions = tracks.map((track, i) => {
     const strokes = Array.isArray(track[0][0]) ? track : [track], a = []; let t = 0;
     for (const stroke of strokes) {
-      const [t1, x1, y1] = stroke[0]; if (t1 > t) a.push({ type: 'pause', duration: t1 - t }); t = t1;
+      const [t1, x1, y1] = stroke[0]; if (t1 > t) a.push({ type: 'pause', duration: Math.round(t1 - t) }); t = t1;
       a.push({ type: 'pointerMove', duration: 0, x: px(x1), y: px(y1) }, { type: 'pointerDown', button: 0 });
       let [lx, ly] = [x1, y1];
-      for (const [at, x, y] of stroke.slice(1)) { a.push(x === lx && y === ly ? { type: 'pause', duration: at - t } : { type: 'pointerMove', duration: at - t, x: px(x), y: px(y) }); [t, lx, ly] = [at, x, y]; }
+      for (const [at, x, y] of stroke.slice(1)) { a.push(x === lx && y === ly ? { type: 'pause', duration: Math.round(at - t) } : { type: 'pointerMove', duration: Math.round(at - t), x: px(x), y: px(y) }); [t, lx, ly] = [at, x, y]; }
       a.push({ type: 'pointerUp', button: 0 });
     }
-    if (tracks.length > 1 && t < last) a.push({ type: 'pause', duration: last - t }); // UiAutomator2 wants every finger's account equally long
+    if (tracks.length > 1 && t < last) a.push({ type: 'pause', duration: Math.round(last - t) }); // UiAutomator2 wants every finger's account equally long
     return { type: 'pointer', id: `finger${i + 1}`, parameters: { pointerType: 'touch' }, actions: a };
   });
   await onPhone('POST', '/actions', { actions });
