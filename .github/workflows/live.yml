@@ -35,7 +35,7 @@ jobs:
           sleep 8; cat appium-log.txt | head -20
       - run: node rig/live.mjs
       - if: always()
-        run: mkdir -p results && cp appium-log.txt emulator.txt phone.json results/ 2>/dev/null; true
+        run: mkdir -p results && cp appium-log.txt emulator.txt phone.json results/ 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: live-android, path: results, retention-days: 7 }
@@ -64,7 +64,7 @@ jobs:
           sleep 8; cat appium-log.txt | head -20
       - run: node rig/live.mjs
       - if: always()
-        run: mkdir -p results && cp appium-log.txt appium-setup.txt phone.json results/ 2>/dev/null; true
+        run: mkdir -p results && cp appium-log.txt appium-setup.txt phone.json results/ 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "live-${{ matrix.phone }}", path: results, retention-days: 7, include-hidden-files: false }

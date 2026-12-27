@@ -35,7 +35,7 @@ jobs:
       - if: always() && matrix.phone == 'android'
         run: $ANDROID_HOME/platform-tools/adb logcat -d -b main,system,crash,events 2>/dev/null | grep -iE "am_kill|am_proc_died|am_crash|Killing .*chrome|lowmemorykiller|FATAL|has died|PackageManager.*chrome|installd.*chrome|Fatal signal|am_proc_start.*chrome" | tail -400 > results/logcat.txt; wc -l results/logcat.txt
       - if: always()
-        run: mkdir -p results; cp appium-log.txt emulator.txt phone.json results/ 2>/dev/null; true
+        run: mkdir -p results; cp appium-log.txt emulator.txt phone.json results/ 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "check-${{ matrix.phone }}", path: results, retention-days: 14 }
