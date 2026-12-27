@@ -79,12 +79,8 @@
         width ||= document.documentElement.clientWidth;
         return claim();
       }
-      // A turn shut it. The writeup is laid out anew, and Safari 27 leaves it up to a thousand pixels away, so the reader is brought back to the picture.
-      if (source && document.documentElement.clientWidth !== width) {
-        const back = source, show = () => back.scrollIntoView({ block: 'center', behavior: 'instant' });
-        if (window.__late !== 'only') show();
-        if (window.__late) setTimeout(show, 700);
-      }
+      // A turn shut it: the writeup is laid out anew and Safari leaves it hundreds of pixels away, so the reader is brought back to the picture.
+      if (source && document.documentElement.clientWidth !== width) source.scrollIntoView({ block: 'center', behavior: 'instant' });
       source = null;
       width = 0;
       if (!picture) return;

@@ -50,9 +50,9 @@ export const proto = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap
       if (end === 'back') s = await L.step('swiped back from the edge', () => P.fingers([[0, 1, P.screen.h * 0.6], [40, 1, P.screen.h * 0.6], [260, 190, P.screen.h * 0.6], [330, 190, P.screen.h * 0.6]]));
       if (end === 'turn') { s = await L.step('turned', async () => { await L.face(way === 'upright' ? 'left' : 'upright'); }, { settle: 1200 }); }
       verdict(s.pic === 'shut', `${end} shuts it`); const by = s.events.find((e) => e.e === 'PICTURE CLOSES'); say(`       shut by ${by ? by.by : 'nothing'}`);
-      if (end === 'turn') { await L.face(way); await sleep(1000); s = await L.step('turned back', async () => {}); }
+      if (end === 'turn') { const seen = await P.js((q) => { const v = document.querySelector(q).getBoundingClientRect(); return [v.y + v.height / 2, innerHeight]; }, IMG); verdict(near(seen[0], seen[1] / 2, seen[1] * 0.25), `the turned writeup shows the picture that was open (its middle at ${seen[0].toFixed(0)} of ${seen[1]})`); await L.face(way); await sleep(1000); s = await L.step('turned back', async () => {}); }
       const left = await P.js(() => ({ dialogs: document.querySelectorAll('.starlight-image-zoom-dialog').length, body: document.body.getAttribute('style') || '', header: document.querySelector('header').getAttribute('style') || '', at: location.pathname }));
-      verdict(s.zoom === 1 && (end === 'turn' ? near(s.y, before.y, 400) : near(s.y, opened.y, 1)), `the writeup is as large as it was and where it was (zoom ${s.zoom}, y ${before.y} then ${s.y})`); verdict(left.dialogs === 0 && !/overflow|width/.test(left.body), `nothing is left over (${JSON.stringify(left)})`);
+      verdict(s.zoom === 1 && near(s.y, opened.y, end === 'turn' ? 90 : 1), `the writeup is as large as it was and where it was (zoom ${s.zoom}, y ${before.y} then ${s.y})`); verdict(left.dialogs === 0 && !/overflow|width/.test(left.body), `nothing is left over (${JSON.stringify(left)})`);
       if (end === 'back') verdict(left.at === new URL(url).pathname, 'the page itself did not go back');
     } catch (e) { say(`BROKE ${end}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); } finally { if (f) await f.stop(); }
   }
