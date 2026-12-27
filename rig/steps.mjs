@@ -27,7 +27,9 @@ export const lab = (P, OUT) => {
 
   // Where the page's corner is on the screen, asked with a finger: it goes down, slides sideways, too far for a tap, and the page says where it went down.
   const corner = async () => {
-    const s = await state(); if (zero && zero.win === s.win && zero.zoom === s.zoom) return zero;
+    // It only moves with the browser's bar. (An iPhone's window shrinks with the zoom, so its real height is worked out first.)
+    const real = (q) => { const [w, h] = q.win.split('x').map(Number), k = Number(q.lay.split('x')[0]) / w; return k > 1.01 ? h * k : h; };
+    const s = await state(); if (zero && Math.abs(zero.high - real(s)) < 9 && zero.lay === s.lay.split('x')[0]) return zero;
     const w = Math.max(P.screen.w, P.screen.h), wide = s.lay && Number(s.win.split('x')[0]) > Number(s.win.split('x')[1]), X = wide ? w * 0.5 : P.screen.w / 2, Y = wide ? P.screen.w * 0.55 : w * 0.5;
     let l = []; for (let k = 0; k < 2 && !l.length; k++) {
       if (k && P.recover) { await shot('no touch arrives'); say(`no touch reaches the page: ${(await P.recover()) ? 'it was the tab overview' : 'something is in the way'}`); }
@@ -35,7 +37,7 @@ export const lab = (P, OUT) => {
     }
     if (!l.length) throw new Error('the finger did not reach the page');
     const [cx, cy] = l.at(-1).client.split(',').map(Number), now = await state(), [ox, oy] = now.vis.split(' at ')[1].split(',').map(Number);
-    zero = { win: now.win, zoom: now.zoom, x: X - (cx - ox) * now.zoom, y: Y - (cy - oy) * now.zoom }; say(`${tag}the page's corner is at ${zero.x.toFixed(1)},${zero.y.toFixed(1)} on the screen (window ${now.win}, zoom ${now.zoom})`); return zero;
+    zero = { high: real(now), lay: now.lay.split('x')[0], x: X - (cx - ox) * now.zoom, y: Y - (cy - oy) * now.zoom }; say(`${tag}the page's corner is at ${zero.x.toFixed(1)},${zero.y.toFixed(1)} on the screen (window ${now.win}, zoom ${now.zoom})`); return zero;
   };
   const screenOf = async (x, y) => { const z = await corner(), s = await state(), [ox, oy] = s.vis.split(' at ')[1].split(',').map(Number); return [z.x + (x - ox) * s.zoom, z.y + (y - oy) * s.zoom]; };
   const box = (sel, i = 0) => P.js((q, k) => __rec.box(document.querySelectorAll(q)[k]), sel, i);
