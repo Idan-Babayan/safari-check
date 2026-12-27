@@ -28,7 +28,8 @@ const calm = async (say) => {
 };
 export const start = async (say = console.log) => {
   await calm(say);
-  if (session) { try { await appium('GET', '/context', undefined, 30000); return; } catch (e) { say('the old session is gone: ' + e.message.slice(0, 120)); session = null; } }
+  // The session may outlive the agent that puts the fingers on the glass, which dies after an hour or two: both have to answer.
+  if (session) { try { await appium('GET', '/context', undefined, 30000); const s = await (await fetch(`${WDA}/status`, { signal: AbortSignal.timeout(20000) })).json(); if (!s.value?.ready && !s.sessionId) throw new Error('the agent is not ready'); return; } catch (e) { say('the old session is gone: ' + e.message.slice(0, 120)); await call(APPIUM, 'DELETE', `/session/${session}`, undefined, 60000).catch(() => {}); session = null; wda = null; } }
   const caps = {
     platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': info.id, 'appium:platformVersion': info.ios, 'appium:deviceName': info.kind,
     'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': `${process.cwd()}/wda/WebDriverAgentRunner-Runner.app`, 'appium:noReset': true, 'appium:newCommandTimeout': 0,
