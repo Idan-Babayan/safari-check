@@ -5,7 +5,7 @@
   const OPEN = 'starlight-image-zoom-opened';
   const SLOP = 8;
   const fingers = new Map();
-  let picture = null, pose = null, scale = 1, x = 0, y = 0, down = null, handled = false;
+  let picture = null, pose = null, scale = 1, x = 0, y = 0, down = null, handled = false, source = null, width = 0;
 
   // From where the picture is now to another pose, or to the same one: a held animation shows its first keyframe.
   const move = (toScale = scale, toX = x, toY = y) => ({ scale: [String(scale), String(toScale)], translate: [`${x}px ${y}px`, `${toX}px ${toY}px`] });
@@ -74,7 +74,19 @@
   // The plugin shuts the picture by taking a class off <body>. The enlarged picture then shrinks back while the plugin's own move carries it home.
   addEventListener('DOMContentLoaded', () => {
     new MutationObserver(() => {
-      if (document.body.classList.contains(OPEN)) return claim();
+      if (document.body.classList.contains(OPEN)) {
+        source ??= document.querySelector('.starlight-image-zoom-source');
+        width ||= document.documentElement.clientWidth;
+        return claim();
+      }
+      // A turn shut it. The writeup is laid out anew, and Safari 27 leaves it up to a thousand pixels away, so the reader is brought back to the picture.
+      if (source && document.documentElement.clientWidth !== width) {
+        const back = source, show = () => back.scrollIntoView({ block: 'center', behavior: 'instant' });
+        if (window.__late !== 'only') show();
+        if (window.__late) setTimeout(show, 700);
+      }
+      source = null;
+      width = 0;
       if (!picture) return;
       if (pose && picture.isConnected) {
         const { transitionDuration, transitionTimingFunction } = getComputedStyle(picture);
