@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { serve } from './serve.mjs';
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', timeout: 300000, maxBuffer: 1e8 });
 export const PORTS = { dev: 4601, a: 4602, b: 4603, main: 4604 };
-const FILES = { dev: [], main: [], a: ['proto-a.js'], b: ['proto-a.js', 'proto-b.css', 'proto-b.js'] };
+const FILES = { dev: [], main: [], a: ['proto-a.js'], b: ['proto-a.js', 'proto-b.js'] };
 export const sites = async (P, names = ['dev', 'a', 'b', 'main']) => {
   const repo = process.env.GITHUB_REPOSITORY, out = {};
   for (const n of names) {

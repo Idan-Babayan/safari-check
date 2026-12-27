@@ -62,6 +62,7 @@ export const open = async (url) => {
 
 export const fingers = async (...tracks) => {
   const px = (v) => Math.round(v * density);
+  const last = Math.max(...tracks.flat(Array.isArray(tracks[0][0][0]) ? 2 : 1).map((q) => q[0]));
   const actions = tracks.map((track, i) => {
     const strokes = Array.isArray(track[0][0]) ? track : [track], a = []; let t = 0;
     for (const stroke of strokes) {
@@ -71,6 +72,7 @@ export const fingers = async (...tracks) => {
       for (const [at, x, y] of stroke.slice(1)) { a.push(x === lx && y === ly ? { type: 'pause', duration: at - t } : { type: 'pointerMove', duration: at - t, x: px(x), y: px(y) }); [t, lx, ly] = [at, x, y]; }
       a.push({ type: 'pointerUp', button: 0 });
     }
+    if (tracks.length > 1 && t < last) a.push({ type: 'pause', duration: last - t }); // UiAutomator2 wants every finger's account equally long
     return { type: 'pointer', id: `finger${i + 1}`, parameters: { pointerType: 'touch' }, actions: a };
   });
   await appium('POST', '/actions', { actions });

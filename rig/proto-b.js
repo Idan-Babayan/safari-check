@@ -1,5 +1,5 @@
 // Prototype B, on top of A. Two fingers enlarge the picture itself and one moves it, so the page is never magnified. The dialog takes no touch gesture of the
-// browser's own (proto-b.css), and the picture is posed through its scale and translate, which leaves the plugin's transform to the plugin.
+// browser's own (touch-action), and the picture is posed through its scale and translate, which leaves the plugin's transform to the plugin.
 // The pose lives in an animation that is held, so moving it writes no attribute (css.md, "No frame writes an attribute").
 (() => {
   const OPEN = 'starlight-image-zoom-opened';
@@ -17,11 +17,20 @@
   const within = (value, limit) => Math.max(-limit, Math.min(limit, value));
   const forget = () => { fingers.clear(); picture = pose = null; scale = 1; x = y = 0; };
 
+  // A reader who had already magnified the page when the picture opened sees a part of it, and has to be able to pinch the page back. So the gestures are the
+  // browser's until the page is at its own size again. (Safari's visualViewport.scale is late after a pinch, its width is not.)
+  const magnified = () => visualViewport.width * 1.02 < document.documentElement.clientWidth;
+  const claim = () => {
+    const dialog = document.querySelector('.starlight-image-zoom-dialog');
+    if (dialog) dialog.style.touchAction = magnified() ? '' : 'none';
+  };
+  visualViewport.addEventListener('resize', claim);
+
   addEventListener('pointerdown', (event) => {
     if (event.isPrimary) { fingers.clear(); handled = false; }
     if (event.pointerType === 'mouse' || !(event.target instanceof Element) || !document.body.classList.contains(OPEN)) return;
-    const shown = event.target.closest('.starlight-image-zoom-dialog')?.querySelector('.starlight-image-zoom-image');
-    if (!shown || fingers.size === 2) return;
+    const dialog = event.target.closest('.starlight-image-zoom-dialog'), shown = dialog?.querySelector('.starlight-image-zoom-image');
+    if (!shown || dialog.style.touchAction !== 'none' || fingers.size === 2) return;
     if (shown !== picture) { forget(); picture = shown; }
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.size === 1) down = grip();
@@ -65,7 +74,8 @@
   // The plugin shuts the picture by taking a class off <body>. The enlarged picture then shrinks back while the plugin's own move carries it home.
   addEventListener('DOMContentLoaded', () => {
     new MutationObserver(() => {
-      if (document.body.classList.contains(OPEN) || !picture) return;
+      if (document.body.classList.contains(OPEN)) return claim();
+      if (!picture) return;
       if (pose && picture.isConnected) {
         const { transitionDuration, transitionTimingFunction } = getComputedStyle(picture);
         picture.animate(move(1, 0, 0), { duration: parseFloat(transitionDuration) * 1000, easing: transitionTimingFunction, fill: 'both' });
