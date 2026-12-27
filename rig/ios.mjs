@@ -2,6 +2,7 @@
 // answer them. The page is read through Safari's own Web Inspector connection, through Appium, so a live site is read as it is served.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { loadavg } from 'node:os';
 
 const APPIUM = 'http://127.0.0.1:4723', WDA = 'http://127.0.0.1:8100', KEEP = 'session.json';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,7 +19,15 @@ let session = existsSync(KEEP) ? JSON.parse(readFileSync(KEEP, 'utf8')).id : nul
 const appium = (method, path, body, ms) => call(APPIUM, method, `/session/${session}${path}`, body, ms);
 const onPhone = async (method, path, body, ms) => { if (!wda) wda = (await (await fetch(`${WDA}/status`)).json()).sessionId; return call(WDA, method, `/session/${wda}${path}`, body, ms); };
 
+// A Mac that has just booted a phone is swamped for minutes. Wait for Appium to listen, then for the load to come down, but not for ever.
+const calm = async (say) => {
+  const t = Date.now(); let told = 0;
+  for (;;) { try { if ((await fetch(`${APPIUM}/status`, { signal: AbortSignal.timeout(20000) })).ok) break; } catch {} if (Date.now() - t > 900000) throw new Error('Appium never listened'); await sleep(3000); }
+  while (loadavg()[0] > 40 && Date.now() - t < Number(process.env.CALM ?? 600) * 1000) { if (Date.now() - told > 60000) { told = Date.now(); say(`load ${loadavg()[0].toFixed(0)}, waiting`); } await sleep(5000); }
+  say(`Appium listens, load ${loadavg()[0].toFixed(0)} after ${((Date.now() - t) / 1000).toFixed(0)}s`);
+};
 export const start = async (say = console.log) => {
+  await calm(say);
   if (session) { try { await appium('GET', '/context', undefined, 30000); return; } catch (e) { say('the old session is gone: ' + e.message.slice(0, 120)); session = null; } }
   const caps = {
     platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': info.id, 'appium:platformVersion': info.ios, 'appium:deviceName': info.kind,

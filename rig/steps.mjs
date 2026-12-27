@@ -29,9 +29,9 @@ export const lab = (P, OUT) => {
   const corner = async () => {
     const s = await state(); if (zero && zero.win === s.win && zero.zoom === s.zoom) return zero;
     const w = Math.max(P.screen.w, P.screen.h), wide = s.lay && Number(s.win.split('x')[0]) > Number(s.win.split('x')[1]), X = wide ? w * 0.5 : P.screen.w / 2, Y = wide ? P.screen.w * 0.55 : w * 0.5;
-    await P.fingers([[0, X, Y], [60, X, Y], [200, X + 14, Y], [340, X, Y], [420, X, Y]]); await sleep(250);
-    const l = (await P.js('return __rec.take()')).filter((e) => e.e === 'touch down'); if (!l.length) throw new Error('the finger did not reach the page');
-    const [cx, cy] = l[0].client.split(',').map(Number), now = await state(), [ox, oy] = now.vis.split(' at ')[1].split(',').map(Number);
+    await events('before aiming'); await P.fingers([[0, X, Y], [60, X, Y], [200, X + 14, Y], [340, X, Y], [420, X, Y]]); await sleep(250);
+    const l = (await events('aiming')).filter((e) => e.e === 'touch down'); if (!l.length) throw new Error('the finger did not reach the page');
+    const [cx, cy] = l.at(-1).client.split(',').map(Number), now = await state(), [ox, oy] = now.vis.split(' at ')[1].split(',').map(Number);
     zero = { win: now.win, zoom: now.zoom, x: X - (cx - ox) * now.zoom, y: Y - (cy - oy) * now.zoom }; say(`${tag}the page's corner is at ${zero.x.toFixed(1)},${zero.y.toFixed(1)} on the screen (window ${now.win}, zoom ${now.zoom})`); return zero;
   };
   const screenOf = async (x, y) => { const z = await corner(), s = await state(), [ox, oy] = s.vis.split(' at ')[1].split(',').map(Number); return [z.x + (x - ox) * s.zoom, z.y + (y - oy) * s.zoom]; };
