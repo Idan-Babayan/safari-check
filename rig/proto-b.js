@@ -5,7 +5,7 @@
   const OPEN = 'starlight-image-zoom-opened';
   const SLOP = 8;
   const fingers = new Map();
-  let picture = null, pose = null, scale = 1, x = 0, y = 0, down = null, handled = false, source = null, width = 0;
+  let picture = null, pose = null, scale = 1, x = 0, y = 0, down = null, handled = false, quiet = 0, source = null, width = 0;
 
   // From where the picture is now to another pose, or to the same one: a held animation shows its first keyframe.
   const move = (toScale = scale, toX = x, toY = y) => ({ scale: [String(scale), String(toScale)], translate: [`${x}px ${y}px`, `${toX}px ${toY}px`] });
@@ -28,6 +28,7 @@
 
   addEventListener('pointerdown', (event) => {
     if (event.isPrimary) { fingers.clear(); handled = false; }
+    if (event.pointerType === 'mouse') quiet = 0;
     if (event.pointerType === 'mouse' || !(event.target instanceof Element) || !document.body.classList.contains(OPEN)) return;
     const dialog = event.target.closest('.starlight-image-zoom-dialog'), shown = dialog?.querySelector('.starlight-image-zoom-image');
     if (!shown || dialog.style.touchAction !== 'none' || fingers.size === 2) return;
@@ -58,15 +59,16 @@
     else { pose = picture.animate(move(), { duration: 1, fill: 'both' }); pose.pause(); }
   }, true);
 
-  const lift = (event) => { fingers.delete(event.pointerId); };
+  // Safari sends a click after a gesture too, where two fingers spread evenly (it takes them for a two-finger tap) or one ended near where it went down, now and
+  // then as late as the next touch, and the plugin shuts the picture on any click. So for half a second after a gesture that posed the picture no click gets
+  // through, unless a plain tap came in between. A key's click has no detail and always does.
+  const lift = (event) => {
+    if (fingers.delete(event.pointerId) && !fingers.size) quiet = handled ? event.timeStamp + 500 : 0;
+  };
   addEventListener('pointerup', lift, true);
   addEventListener('pointercancel', lift, true);
-
-  // Safari sends a click after a gesture too, where two fingers spread evenly (it takes them for a two-finger tap) or one ended near where it went down, and the
-  // plugin shuts the picture on any click. The click of a gesture that posed the picture goes no further. A key's click has no detail and always gets through.
   addEventListener('click', (event) => {
-    if (!handled || !event.detail) return;
-    handled = false;
+    if (!event.detail || event.timeStamp > quiet) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
