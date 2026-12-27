@@ -7,7 +7,7 @@ import { loadavg } from 'node:os';
 const APPIUM = 'http://127.0.0.1:4723', WDA = 'http://127.0.0.1:8100', KEEP = 'session.json';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const info = JSON.parse(readFileSync('phone.json', 'utf8'));
-const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 300000, maxBuffer: 1e8 });
+const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 300000, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'pipe'] });
 const call = async (base, method, path, body, ms = 240000) => {
   const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(ms) });
   const j = await r.json().catch(() => ({})), v = j.value;

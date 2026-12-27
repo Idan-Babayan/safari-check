@@ -19,14 +19,14 @@ export const judge = (rows, W) => {
   return out;
 };
 
-export const proto = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap', 'button', 'Escape', 'back', 'turn', 'double tap'], film = true } = {}) => {
+export const proto = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap', 'button', 'Escape', 'back', 'turn', 'double tap'], film = true, bar = 'small' } = {}) => {
   const L = lab(P, OUT), { say, verdict } = L;
   for (const way of ways) for (const end of ends) {
     if (end === 'back' && !P.back) continue;
-    L.tagged(`${tag} ${way}, shut by ${end}: `); let f = null;
+    L.tagged(`${tag} ${way}, bar ${bar}, shut by ${end}: `); let f = null;
     try {
-      await L.face(way); await L.visit(url); await P.js(`return (${FOLLOW})`); if (film) f = await L.film('film');
-      await L.bring(IMG, 0.45); const before = await L.step('ready', async () => {}, { photo: false }); await L.corner();
+      await L.face(way); const top = await L.visit(url); await P.js(`return (${FOLLOW})`); if (film) f = await L.film('film');
+      await L.bring(IMG, bar === 'small' ? 0.56 : 0.4); await L.bar(bar, Number(top.win.split('x')[1])); const before = await L.step('ready', async () => {}, { photo: false }); await L.corner();
       const opened = await L.step('tapped the picture', () => L.tap(IMG)); if (!verdict(opened.pic === 'open', 'a tap opens the picture')) continue;
       const pic = () => L.box('.starlight-image-zoom-image'), fit = await pic(), button0 = await L.box(CLOSE), caption0 = await L.box('.starlight-image-zoom-dialog figcaption'), [ww, wh] = opened.win.split('x').map(Number); await P.js('return __follow.take()');
       // Two fingers, off the picture's middle, so that a picture that grew about its own middle would slide away from under them.

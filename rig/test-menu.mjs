@@ -21,8 +21,8 @@ export const menu = async (P, OUT, url, { ways = ['upright', 'left', 'right'], b
   for (const way of ways) for (const bar of bars) {
     L.tagged(`${label}${way}, bar ${bar}: `); let f = null;
     try {
-      await L.face(way); await L.visit(url); if (film) f = await L.film('film');
-      if (bar === 'small') { const z = await L.corner(), s = await L.state(), [w, h] = s.win.split('x').map(Number); for (let i = 0; i < 2; i++) { await L.drag(z.x + w * 0.5, z.y + h * 0.75, z.x + w * 0.5, z.y + h * 0.3, 300); await sleep(900); } }
+      await L.face(way); const top = await L.visit(url); if (film) f = await L.film('film');
+      if (bar === 'small') verdict(await L.bar('small', Number(top.win.split('x')[1])), 'scrolling shrinks the bar');
       const s0 = await L.step('before the menu', async () => {}, { photo: false }); await L.corner();
       if (!verdict(await openMenu('menu button tapped'), 'the button opens the menu')) continue;
       const foot = await toEnd(), s1 = await L.step('scrolled to its end', async () => {});

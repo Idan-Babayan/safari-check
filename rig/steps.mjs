@@ -45,16 +45,22 @@ export const lab = (P, OUT) => {
     const a = (angle * Math.PI) / 180, dx = Math.cos(a) / 2, dy = Math.sin(a) / 2, f = (s) => [[0, x + s * dx * from, y + s * dy * from], [80, x + s * dx * from, y + s * dy * from], [80 + ms, x + s * dx * to, y + s * dy * to], [80 + ms + hold, x + s * dx * to, y + s * dy * to]];
     await P.fingers(f(-1), f(1));
   };
-  // Scrolls by hand until the element's middle is near a height of the window (0 the top, 1 the bottom).
+  const hand = async (d, ms = 350, hold = 260) => { const z = await corner(), s = await state(), [w, h] = s.win.split('x').map(Number), mid = z.y + h * 0.5, X = z.x + w * 0.14; await drag(X, mid + d / 2, X, mid - d / 2, ms, hold); await sleep(700); };
+  // Scrolls by hand until the element's middle is near a height of the window (0 the top, 1 the bottom), coming from above and never past it.
   const bring = async (sel, where = 0.5, i = 0) => {
-    for (let k = 0; k < 14; k++) {
-      const b = await box(sel, i), s = await state(), h = Number(s.win.split('x')[1]), off = b.y + b.h / 2 - h * where; if (Math.abs(off) < 40) return b;
-      const z = await corner(), room = h * 0.5, d = Math.max(-room, Math.min(room, off)), mid = z.y + h * 0.5; await drag(P.screen.w * 0.12 + z.x, mid + d / 2, P.screen.w * 0.12 + z.x, mid - d / 2, 350, 260); await sleep(500);
+    for (let k = 0; k < 16; k++) {
+      const b = await box(sel, i), s = await state(), h = Number(s.win.split('x')[1]), off = b.y + b.h / 2 - h * where; if (Math.abs(off) < 45) return b;
+      const room = h * 0.5; await hand(Math.max(-room, Math.min(room, off > 120 ? off * 0.82 : off)));
     }
     return box(sel, i);
+  };
+  // The browser's bar made small by scrolling down, or large by scrolling up a little, as a reader's thumb does it. `large` is the window's height with the bar large.
+  const bar = async (size, large) => {
+    for (let k = 0; k < 5; k++) { const h = Number((await state()).win.split('x')[1]); if ((h > large + 10) === (size === 'small')) return true; await hand(size === 'small' ? 130 : -90, 260, 120); await sleep(500); }
+    say(`the bar would not go ${size}`); return false;
   };
   // The phone turned, and the page with it.
   const face = async (way) => { await P.turn(way); zero = null; await sleep(1500); const w = await P.js('return [innerWidth, innerHeight]'); if ((way === 'upright') !== (w[1] > w[0])) throw new Error(`the page did not turn ${way}: ${w}`); };
   const film = async (label) => { let f = null; try { f = await P.film(`${OUT}/${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.mp4`); } catch (e) { say('no film: ' + e.message.slice(0, 100)); } return { stop: async () => { try { if (f) await f.stop(); } catch (e) { say('the film: ' + e.message.slice(0, 100)); } } }; };
-  return { P, OUT, face, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
+  return { P, OUT, face, hand, bar, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
 };

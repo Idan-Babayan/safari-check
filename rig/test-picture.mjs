@@ -5,12 +5,11 @@ const IMG = 'starlight-image-zoom-zoomable img';
 
 export const picture = async (P, OUT, url, tag, { bar = 'small', film = true, drags = ['up', 'down', 'left', 'right'], last = true } = {}) => {
   const L = lab(P, OUT); L.tagged(`${tag}: `); const { say } = L;
-  await L.visit(url); const f = film ? await L.film('film') : null; let shutBy = null, shutAt = null;
+  const top = await L.visit(url), f = film ? await L.film('film') : null; let shutBy = null, shutAt = null;
   const note = (label, s) => { const c = s.events.find((e) => e.e === 'PICTURE CLOSES'); if (c && !shutBy) { shutBy = c.by; shutAt = label; } return s; };
   try {
-    await L.bring(IMG, 0.45);
-    if (bar === 'large') { const z = await L.corner(); await L.drag(z.x + 40, z.y + 250, z.x + 40, z.y + 330, 250, 200); await sleep(700); }
-    const before = await L.step('ready', async () => {}); await L.corner();
+    await L.bring(IMG, bar === 'small' ? 0.56 : 0.4); await L.bar(bar, Number(top.win.split('x')[1])); await L.corner();
+    const before = await L.step('ready', async () => {});
     note('tap', await L.step('tapped the picture', () => L.tap(IMG)));
     const [x, y] = await L.screenOf(205, Number(before.win.split('x')[1]) / 2);
     note('pinch', await L.step('pinched open', () => L.pinch(x, y, 80, 240)));
