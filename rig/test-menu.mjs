@@ -17,7 +17,7 @@ const FOOT = () => {
 export const menu = async (P, OUT, url, { ways = ['upright', 'left', 'right'], bars = ['large', 'small'], turns = true, film = true, github = true, label = '' } = {}) => {
   const L = lab(P, OUT), { say, verdict } = L;
   const openMenu = async (how) => { const s = await L.step(how, () => L.tap(BUTTON), { settle: 1000, photo: false }); return s.menu === 'open'; };
-  const toEnd = async () => { for (let k = 0; k < 9; k++) { const f = await P.js(FOOT); if (f.end <= 1) return f; const z = await L.corner(), [w, h] = f.window, d = Math.min(h * 0.55, f.end + 60); await L.drag(z.x + w * 0.6, z.y + h * 0.5 + d / 2, z.x + w * 0.6, z.y + h * 0.5 - d / 2, 260, 120); await sleep(900); } return P.js(FOOT); };
+  const toEnd = async () => { for (let k = 0; k < 24; k++) { const f = await P.js(FOOT); if (f.end <= 1) return f; const z = await L.corner(), [w, h] = f.window, d = Math.min(h * 0.55, f.end + 60); await L.drag(z.x + w * 0.6, z.y + h * 0.5 + d / 2, z.x + w * 0.6, z.y + h * 0.5 - d / 2, 260, 120); await sleep(900); } return P.js(FOOT); };
   for (const way of ways) for (const bar of bars) {
     L.tagged(`${label}${way}, bar ${bar}: `); let f = null;
     try {

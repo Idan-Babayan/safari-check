@@ -25,11 +25,11 @@ export const lab = (P, OUT) => {
   };
   const visit = async (url, wait = 2500) => { await P.open(url); await sleep(wait); await P.js(`return (${RECORDER})`); await sleep(300); await P.js('return __rec.take()'); const s = await state(); say(`${tag}at ${url.replace(/^https?:\/\//, '')}: ${short(s)}`); return s; };
 
-  // Where the page's corner is on the screen, asked with a finger: it goes down, slides a little sideways and back, and says where it was in both.
+  // Where the page's corner is on the screen, asked with a finger: it goes down, slides sideways, too far for a tap, and the page says where it went down.
   const corner = async () => {
     const s = await state(); if (zero && zero.win === s.win && zero.zoom === s.zoom) return zero;
     const w = Math.max(P.screen.w, P.screen.h), wide = s.lay && Number(s.win.split('x')[0]) > Number(s.win.split('x')[1]), X = wide ? w * 0.5 : P.screen.w / 2, Y = wide ? P.screen.w * 0.55 : w * 0.5;
-    await events('before aiming'); await P.fingers([[0, X, Y], [60, X, Y], [200, X + 14, Y], [340, X, Y], [420, X, Y]]); await sleep(250);
+    await events('before aiming'); await P.fingers([[0, X, Y], [60, X, Y], [260, X + 60, Y], [340, X + 60, Y]]); await sleep(250);
     const l = (await events('aiming')).filter((e) => e.e === 'touch down'); if (!l.length) throw new Error('the finger did not reach the page');
     const [cx, cy] = l.at(-1).client.split(',').map(Number), now = await state(), [ox, oy] = now.vis.split(' at ')[1].split(',').map(Number);
     zero = { win: now.win, zoom: now.zoom, x: X - (cx - ox) * now.zoom, y: Y - (cy - oy) * now.zoom }; say(`${tag}the page's corner is at ${zero.x.toFixed(1)},${zero.y.toFixed(1)} on the screen (window ${now.win}, zoom ${now.zoom})`); return zero;
