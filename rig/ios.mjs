@@ -70,7 +70,11 @@ export const fingers = async (...tracks) => {
 };
 export const turn = async (way) => onPhone('POST', '/orientation', { orientation: { upright: 'PORTRAIT', left: 'LANDSCAPE', right: 'UIA_DEVICE_ORIENTATION_LANDSCAPERIGHT' }[way] });
 export const facing = () => onPhone('GET', '/orientation');
-export const key = async (name) => appium('POST', '/execute/sync', { script: 'mobile: keys', args: [{ keys: [{ Escape: 'XCUIKeyboardKeyEscape' }[name] ?? name] }] });
+// A key of the keyboard the simulator takes for the phone's: pressed on the Mac, with the Simulator in front (Appium's own keys reach iPads alone).
+export const key = async (name) => {
+  const code = { Escape: 53, ArrowDown: 125 }[name];
+  execFileSync('osascript', ['-e', 'tell application "Simulator" to activate', '-e', 'delay 1', '-e', `tell application "System Events" to key code ${code}`], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] });
+};
 export const back = null;
 export const source = () => onPhone('GET', '/source?format=description', undefined, 600000);
 export const find = async (using, value) => { const v = await onPhone('POST', '/elements', { using, value }, 300000); return v.map((e) => e.ELEMENT ?? Object.values(e)[0]); };
