@@ -41,7 +41,7 @@ jobs:
         with: { name: live-android, path: results, retention-days: 7 }
   phone:
     if: contains(inputs.phones, 'ios')
-    strategy: { fail-fast: false, matrix: { phone: "${{ fromJSON(inputs.phones) }}" } }
+    strategy: { fail-fast: false, matrix: { phone: "${{ fromJSON(inputs.phones) }}", exclude: [{ phone: android }] } }
     runs-on: ${{ fromJSON('{"ios26":"macos-26-intel","ios26arm":"macos-26","ios27":"xcode-27"}')[matrix.phone] }}
     timeout-minutes: 350
     env:

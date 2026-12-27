@@ -40,6 +40,9 @@ export const start = async (say = console.log) => {
   session = v.sessionId; writeFileSync(KEEP, JSON.stringify({ id: session }));
   say(`session after ${((Date.now() - t) / 1000).toFixed(0)}s`);
   await appium('POST', '/appium/settings', { settings: { animationCoolOffTimeout: 0, waitForIdleTimeout: 0 } }).catch((e) => say('settings: ' + e.message));
+  // A new phone's Safari lays a tip over its first page, and the first tap goes to that. It is put away before anything is measured.
+  await sleep(8000); const tip = await find('predicate string', "type == 'XCUIElementTypeButton' AND name == 'xmark.circle.fill'").catch(() => []);
+  if (tip.length) { const r = await rect(tip[0]); await fingers([[0, r.x + r.width / 2, r.y + r.height / 2], [70, r.x + r.width / 2, r.y + r.height / 2]]); await sleep(2000); } say(tip.length ? "Safari's tip was put away" : 'no tip');
 };
 export const end = async () => { if (session) await appium('DELETE', '').catch(() => {}); session = null; };
 
