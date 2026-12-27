@@ -33,7 +33,8 @@ $A shell settings put system show_touches 1
 $A shell svc power stayon true
 $A shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
 $A shell am set-debug-app --persistent com.android.chrome
-$A shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-features=NotificationPermissionVariant" > /data/local/tmp/chrome-command-line'
+# No --disable-fre: a Chrome that skipped its first run leaves the rows out of a picture's menu, and shows none. android.mjs answers its question instead.
+$A shell 'echo "chrome --no-default-browser-check --disable-features=NotificationPermissionVariant" > /data/local/tmp/chrome-command-line'
 $A shell dumpsys package com.android.chrome | grep -m1 versionName
 $A shell getprop ro.build.version.release
 $A shell wm size; $A shell wm density

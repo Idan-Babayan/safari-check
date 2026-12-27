@@ -22,7 +22,18 @@ export const start = async (say = console.log) => {
     'appium:uiautomator2ServerInstallTimeout': 180000, 'appium:autoLaunch': false, 'appium:skipDeviceInitialization': false, 'appium:settings[waitForIdleTimeout]': 0, 'appium:settings[actionAcknowledgmentTimeout]': 0 }, firstMatch: [{}] } }, 600000);
   session = v.sessionId; writeFileSync(KEEP, JSON.stringify({ id: session })); say(`session after ${((Date.now() - t) / 1000).toFixed(0)}s`);
   adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', process.env.FIRST ?? 'https://dev.idanlab.pages.dev/favicon.svg', 'com.android.chrome');
-  await sleep(4000); await connect(say); await tidy(say);
+  await sleep(4000); await firstRun(say); await connect(say); await tidy(say);
+};
+// A new phone's Chrome asks who its owner is before it shows a page.
+const firstRun = async (say) => {
+  for (let i = 0; i < 40; i++) {
+    const [no] = await find('xpath', '//*[@text="Stay signed out" or @text="Use without an account"]').catch(() => []);
+    if (no) { await appium('POST', `/element/${no}/click`, {}); say("Chrome's first question was answered"); await sleep(4000); return; }
+    // A Chrome that has its page already asked long ago.
+    try { adb('forward', `tcp:${DEVTOOLS}`, 'localabstract:chrome_devtools_remote'); if ((await (await fetch(`http://127.0.0.1:${DEVTOOLS}/json/list`, { signal: AbortSignal.timeout(5000) })).json()).some((t) => t.type === 'page' && /^http/.test(t.url))) return; } catch {}
+    await sleep(1500);
+  }
+  say('Chrome showed neither its question nor a page');
 };
 // Chrome's own cards over the page (its notifications, a tip) are answered no.
 export const tidy = async (say = console.log) => {
