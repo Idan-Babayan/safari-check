@@ -26,7 +26,7 @@ export const start = async (say = console.log) => {
 };
 // Chrome's own cards over the page (its notifications, a tip) are answered no.
 export const tidy = async (say = console.log) => {
-  for (let i = 0; i < 4; i++) { const no = await find('xpath', '//*[@text="No thanks" or @text="Not now" or @text="Got it" or @text="Close" or @text="Dismiss"]').catch(() => []); if (!no.length) return; await appium('POST', `/element/${no[0]}/click`, {}).catch(() => {}); say('a card of Chrome's was put away'); await sleep(1200); }
+  for (let i = 0; i < 4; i++) { const no = await find('xpath', '//*[@text="No thanks" or @text="Not now" or @text="Got it" or @text="Close" or @text="Dismiss"]').catch(() => []); if (!no.length) return; await appium('POST', `/element/${no[0]}/click`, {}).catch(() => {}); say("a card of Chrome was put away"); await sleep(1200); }
 };
 export const end = async () => { if (session) await appium('DELETE', '').catch(() => {}); session = null; };
 
