@@ -43,7 +43,7 @@
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const now = grip(), w = picture.offsetWidth, h = picture.offsetHeight;
     // At least three times its fitted size, and up to its own pixels.
-    const most = Math.max(3, (picture.naturalWidth || w) / w);
+    const most = Math.max(3, (source?.naturalWidth ?? w) / w);
     const next = was.apart ? Math.max(1, Math.min(most, scale * (now.apart / was.apart))) : scale;
     if (next === 1 && scale === 1) return;
     if (Math.hypot(now.x - down.x, now.y - down.y) > SLOP) handled = true;
@@ -79,8 +79,11 @@
         width ||= document.documentElement.clientWidth;
         return claim();
       }
-      // A turn shut it: the writeup is laid out anew and Safari leaves it hundreds of pixels away, so the reader is brought back to the picture.
-      if (source && matchMedia('(hover: none)').matches && document.documentElement.clientWidth !== width) source.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // A turn shut it: the writeup is laid out anew, and Safari can leave it hundreds of pixels away. A reader who lost the picture that way is brought back to it.
+      if (source && matchMedia('(hover: none)').matches && document.documentElement.clientWidth !== width) {
+        const { top, bottom } = source.getBoundingClientRect(), middle = (top + bottom) / 2;
+        if (middle < 0 || middle > innerHeight) source.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
       source = null;
       width = 0;
       if (!picture) return;
