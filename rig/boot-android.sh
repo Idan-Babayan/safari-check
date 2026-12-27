@@ -13,10 +13,15 @@ export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$M/avdmanager" create avd -n check -k "$IMAGE" -d medium_phone --force || echo no | "$M/avdmanager" create avd -n check -k "$IMAGE" -d pixel_7 --force || exit 1
 printf '%s\n' hw.ramSize=6144 hw.cpu.ncore=4 hw.keyboard=yes disk.dataPartition.size=8G hw.gpu.enabled=yes >> "$ANDROID_AVD_HOME/check.avd/config.ini"
 grep -E 'hw.lcd|image.sysdir|hw.device.name' "$ANDROID_AVD_HOME/check.avd/config.ini"
-nohup "$S/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-boot-anim -no-audio -no-snapshot -port 5554 > emulator.txt 2>&1 &
-A=$S/platform-tools/adb; $A wait-for-device
-for i in $(seq 1 240); do [ "$($A shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
-[ "$($A shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { tail -30 emulator.txt; exit 1; }
+A=$S/platform-tools/adb
+# Two tries: now and then an emulator never answers, and a wait without a limit would hold the machine for good.
+for try in 1 2; do
+  nohup "$S/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-boot-anim -no-audio -no-snapshot -port 5554 > emulator.txt 2>&1 &
+  timeout 180 $A wait-for-device; up=0
+  for i in $(seq 1 120); do [ "$(timeout 10 $A shell getprop sys.boot_completed 2> /dev/null | tr -d '')" = 1 ] && { up=1; break; }; sleep 2; done
+  [ $up = 1 ] && break; echo "try $try: no boot after $((SECONDS - t0))s"; tail -15 emulator.txt; pkill -9 -f qemu-system; $A kill-server; sleep 5
+done
+[ $up = 1 ] || exit 1
 echo "booted after $((SECONDS - t0))s"
 $A shell settings put system accelerometer_rotation 0
 $A shell settings put system user_rotation 0
