@@ -44,6 +44,10 @@
   DOMTokenList.prototype.add = function (...a) { const now = a.includes(OPEN) && !this.contains(OPEN), out = add.apply(this, a); if (now) put('PICTURE OPENS', { by: by() }); return out; };
   DOMTokenList.prototype.remove = function (...a) { const now = a.includes(OPEN) && this.contains(OPEN); if (now) put('PICTURE CLOSES', { by: by() }); return off.apply(this, a); };
 
+  // A listener that stops an event before the ones here see it is told on.
+  const halt = Event.prototype.stopImmediatePropagation;
+  Event.prototype.stopImmediatePropagation = function () { if (this.isTrusted) put('STOPPED', { type: this.type }); return halt.call(this); };
+
   // Where things are, for aiming at them and for judging them.
   const box = (n) => { if (!n) return null; const q = n.getBoundingClientRect(); return { x: r(q.x, 2), y: r(q.y, 2), w: r(q.width, 2), h: r(q.height, 2) }; };
   window.__rec = { state, put, box, take: () => { const l = log; log = []; return l; }, stream: (f) => { sink = f; log.forEach(f); } };

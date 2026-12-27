@@ -14,8 +14,8 @@ export const lab = (P, OUT) => {
   // The page's own account since the last time: all of it to a file, what matters to the log.
   const events = async (label) => {
     const l = await P.js('return __rec.take()'); for (const e of l) appendFileSync(`${OUT}/events.jsonl`, JSON.stringify({ step: tag + label, ...e }) + '\n');
-    const worth = l.filter((e) => /resize|orientation|PICTURE|error|cancel|toggle|^click$|dblclick|wheel|taken|hidden|key/.test(e.e));
-    for (const e of worth) say(`       ${String(e.t).padStart(6)}ms ${e.e}${e.by ? ' by ' + e.by : ''}${e.on ? ' on ' + e.on : ''}${e.state ? ' ' + e.state : ''}${e.key ? ' ' + e.key : ''}${e.message ? ' ' + e.message : ''} | zoom ${e.zoom} y ${e.y} window ${e.win} layout ${e.lay} picture ${e.pic} menu ${e.menu}`);
+    const worth = l.filter((e) => /STOPPED|resize|orientation|PICTURE|error|cancel|toggle|^click$|dblclick|wheel|taken|hidden|key/.test(e.e));
+    for (const e of worth) say(`       ${String(e.t).padStart(6)}ms ${e.e}${e.by ? ' by ' + e.by : ''}${e.on ? ' on ' + e.on : ''}${e.state ? ' ' + e.state : ''}${e.key ? ' ' + e.key : ''}${e.type ? ' ' + e.type : ''}${e.message ? ' ' + e.message : ''} | zoom ${e.zoom} y ${e.y} window ${e.win} layout ${e.lay} picture ${e.pic} menu ${e.menu}`);
     return l;
   };
   const shot = async (label) => { try { await P.shot(`${OUT}/${String(++n).padStart(2, '0')}-${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`); } catch (e) { say('no picture: ' + e.message.slice(0, 100)); } };
