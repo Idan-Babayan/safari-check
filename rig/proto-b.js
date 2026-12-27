@@ -1,8 +1,9 @@
 // Prototype B, on top of A. Two fingers enlarge the picture itself and one moves it, so the page is never magnified.
 //
-// The open picture takes its touches whole: the browser's own handling is cancelled as a finger goes down. Leaving it on, even with touch-action: none, has Safari take
-// the touch away from a finger that starts slowly, and send a click after it, and after most pinches, which shuts the picture. So the one click that should come, a
-// plain tap's, is sent from here, and the plugin does with it what it does with any click. A mouse and a keyboard send no touch and meet none of this.
+// The open picture takes its touches whole, by two means that need each other. touch-action: none tells the browser beforehand to leave them alone, because a browser
+// does not wait for a page that is slow to answer a touch, and pans it. And the browser's handling is cancelled as a finger goes down, because with touch-action alone
+// Safari takes the touch away from a finger that starts slowly, and sends a click after it, and after most pinches, which shuts the picture. So the one click that
+// should come, a plain tap's, is sent from here, and the plugin does with it what it does with any click. A mouse and a keyboard send no touch and meet none of this.
 //
 // The picture is posed through its scale and translate, which leaves the plugin's transform to the plugin. The pose lives in an animation that is held, so moving the
 // picture writes no attribute (css.md, "No frame writes an attribute").
@@ -24,6 +25,10 @@
   // A reader who had already magnified the page when the picture opened sees a part of it, and has to be able to pinch the page back. So the touches are the
   // browser's until the page is at its own size again. (Safari's visualViewport.scale is late after a pinch, its width is not.)
   const magnified = () => visualViewport.width * 1.02 < document.documentElement.clientWidth;
+  const claim = () => {
+    if (dialog) dialog.style.touchAction = magnified() ? '' : 'none';
+  };
+  visualViewport.addEventListener('resize', claim);
 
   const start = (event) => {
     was = tap = null;
@@ -67,6 +72,7 @@
     picture = dialog.querySelector('.starlight-image-zoom-image');
     source = document.querySelector('.starlight-image-zoom-source');
     width = document.documentElement.clientWidth;
+    claim();
     dialog.addEventListener('touchstart', start, { passive: false });
     dialog.addEventListener('touchmove', follow, { passive: false });
     dialog.addEventListener('touchend', lift, { passive: false });

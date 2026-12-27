@@ -23,7 +23,7 @@ export const lab = (P, OUT) => {
   const step = async (label, f, { settle = 1100, photo = true } = {}) => {
     await f(); await sleep(settle); const s = await state(); say(`${tag}${label}: ${short(s)}`); const l = await events(label); if (photo) await shot(label); return { ...s, events: l };
   };
-  const visit = async (url, wait = 2500) => { await P.open(url); await sleep(wait); await P.js(`return (${RECORDER})`); await sleep(300); await P.js('return __rec.take()'); const s = await state(); say(`${tag}at ${url.replace(/^https?:\/\//, '')}: ${short(s)}`); return s; };
+  const visit = async (url, wait = 2500) => { await P.open(url); await sleep(wait); for (let i = 0; i < 40 && !(await P.js(() => document.readyState === 'complete' && Boolean(document.body)).catch(() => false)); i++) await sleep(700); await P.js(`return (${RECORDER})`); await sleep(300); await P.js('return __rec.take()'); const s = await state(); say(`${tag}at ${url.replace(/^https?:\/\//, '')}: ${short(s)}`); return s; };
 
   // Where the page's corner is on the screen, asked with a finger: it goes down, slides sideways, too far for a tap, and the page says where it went down.
   const corner = async () => {
