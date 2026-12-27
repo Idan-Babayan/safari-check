@@ -1,7 +1,7 @@
 // The awkward cases around the open picture, on any build: what a thumb does that the plain test leaves out. It says what happened; what is right is judged by eye.
 import { readFileSync } from 'node:fs';
 import { lab, sleep } from './steps.mjs';
-import { judge } from './test-proto.mjs';
+import { judge } from './test-open-picture.mjs';
 const IMG = 'starlight-image-zoom-zoomable img', FOLLOW = readFileSync('rig/follow.js', 'utf8');
 
 export const edges = async (P, OUT, url, tag, { only = /./, film = false } = {}) => {

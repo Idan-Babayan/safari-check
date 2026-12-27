@@ -1,5 +1,5 @@
 // Serves builds of the site the way Cloudflare Pages does (index.html for a folder, 404.html, the headers in _headers), each on its own port, so each is
-// its own origin. A build can be served with prototypes added before </head>, and with the recorder, whose lines are then printed here and kept in a file.
+// its own origin. A build can be served with scripts of ours added, and with the recorder, whose lines are then printed here and kept in a file.
 // Usage: node rig/serve.mjs <host> <port>:<name>:<dist folder>[:<added files, comma separated>[:record]] ...
 import { createServer } from 'node:http';
 import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs';

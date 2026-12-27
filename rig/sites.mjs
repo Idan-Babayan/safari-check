@@ -1,4 +1,5 @@
-// The builds of main and dev made by the newest run that made them, brought to this machine once, and served: as they are, and with each prototype added.
+// For the live mode: the builds of main and dev made by the newest run that made them, brought to this machine once, and served, as they are or with a script of ours
+// added, which is how a fix is tried on a phone before it is on dev (FILES says which; a *.module.js goes where a component's script does).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { serve } from './serve.mjs';

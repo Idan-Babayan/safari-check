@@ -1,4 +1,4 @@
-// A prototype for the open picture passes when the picture follows the fingers and nothing else changes size, it shuts only on a tap, its button, Escape, Android's
+// The open picture passes when it follows the fingers and nothing else changes size, it shuts only on a tap, its button, Escape, Android's
 // back gesture or a turn, the writeup is then where and as large as it was, and the button and the caption stay in reach.
 import { readFileSync } from 'node:fs';
 import { lab, sleep } from './steps.mjs';
@@ -19,7 +19,7 @@ export const judge = (rows, W) => {
   return out;
 };
 
-export const proto = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap', 'button', 'Escape', 'back', 'turn', 'double tap'], film = true, bar = 'small' } = {}) => {
+export const openPicture = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap', 'button', 'Escape', 'back', 'turn', 'double tap'], film = true, bar = 'small' } = {}) => {
   const L = lab(P, OUT), { say, verdict } = L;
   for (const way of ways) for (const end of ends) {
     if (end === 'back' && !P.back) continue;
@@ -59,5 +59,5 @@ export const proto = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap
       if (end === 'back') verdict(left.at === new URL(url).pathname, 'the page itself did not go back');
     } catch (e) { say(`BROKE ${end}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); } finally { if (f) await f.stop(); }
   }
-  await P.turn('upright').catch(() => {}); const { good, bad } = L.score(); say(`PROTOTYPE ${tag} ${bad ? `${bad} of ${good + bad} FAILED` : `ALL ${good} PASSED`}`); return { good, bad };
+  await P.turn('upright').catch(() => {}); const { good, bad } = L.score(); say(`OPEN PICTURE ${tag} ${bad ? `${bad} of ${good + bad} FAILED` : `ALL ${good} PASSED`}`); return { good, bad };
 };

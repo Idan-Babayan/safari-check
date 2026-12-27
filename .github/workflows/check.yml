@@ -1,29 +1,18 @@
 name: check
-run-name: check ${{ inputs.phones }}
+run-name: check ${{ inputs.phones }} on ${{ inputs.site }}
 on:
   workflow_dispatch:
     inputs:
       phones: { description: "which phones", default: '["android","ios26","ios27"]' }
-      parts: { description: "which tests", default: "menu picture fixed" }
-permissions: { contents: read, actions: read }
+      parts: { description: "which tests, of menu, picture, press and busy", default: "menu picture press" }
+      site: { description: "which site", default: "https://dev.idanlab.pages.dev" }
+permissions: { contents: read }
 jobs:
-  sites:
-    strategy: { matrix: { ref: [main, dev] } }
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with: { repository: Idan-Babayan/IdanLab, ref: "${{ matrix.ref }}", fetch-depth: 0, persist-credentials: false }
-      - uses: actions/setup-node@v7
-        with: { node-version-file: .nvmrc }
-      - run: npm ci && npm run build && git log -1 --format=%h > dist/built-from.txt
-      - uses: actions/upload-artifact@v7
-        with: { name: "site-${{ matrix.ref }}", path: dist, retention-days: 3 }
   phone:
     strategy: { fail-fast: false, matrix: { phone: "${{ fromJSON(inputs.phones) }}" } }
     runs-on: ${{ fromJSON('{"android":"ubuntu-latest","ios26":"macos-26","ios27":"xcode-27"}')[matrix.phone] }}
     timeout-minutes: 110
-    env: { PHONE: "${{ matrix.phone }}", PARTS: "${{ inputs.parts }}", GH_TOKEN: "${{ github.token }}", OUT: results, SITES_RUN: "${{ github.run_id }}" }
+    env: { PHONE: "${{ matrix.phone }}", PARTS: "${{ inputs.parts }}", SITE: "${{ inputs.site }}", OUT: results }
     steps:
       - uses: actions/checkout@v7
       - if: matrix.phone == 'android'
