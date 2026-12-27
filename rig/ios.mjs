@@ -91,6 +91,12 @@ export const film = async (file) => {
   const over = new Promise((r) => p.on('exit', r)); await started; const t = Date.now();
   return { t, stop: async () => { await sleep(400); p.kill('SIGINT'); await Promise.race([over, sleep(60000)]); if (existsSync(file)) squeeze(file); } };
 };
+// Out of Safari's tab overview, where a pinch in lands, and back to the page.
+export const recover = async () => {
+  const done = await find('predicate string', "type == 'XCUIElementTypeButton' AND (name == 'TabOverviewDoneButton' OR label == 'Done')").catch(() => []);
+  if (done.length) { const r = await rect(done[0]); await fingers([[0, r.x + r.width / 2, r.y + r.height / 2], [70, r.x + r.width / 2, r.y + r.height / 2]]); } else await fingers([[0, 340, 811], [70, 340, 811]]);
+  await sleep(2500); return done.length > 0;
+};
 export const screen = { w: 402, h: 874 };
 export const name = `${info.kind}, iOS ${info.ios}`;
 export { simctl, info };
