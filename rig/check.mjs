@@ -6,6 +6,7 @@ import { picture } from './test-picture.mjs';
 import { proto } from './test-proto.mjs';
 import { sites } from './sites.mjs';
 import { busy } from './test-busy.mjs';
+import { press } from './test-press.mjs';
 const OUT = process.env.OUT ?? 'results', parts = (process.env.PARTS ?? 'menu picture fixed').split(' '), t0 = Date.now(), lines = [], page = '/hackthebox/easy/busqueda/'; let bad = 0;
 const at = () => `${((Date.now() - t0) / 60000).toFixed(1)} min`, note = (s) => { lines.push(s); console.log(`##### ${s}`); }, dir = (n) => { mkdirSync(`${OUT}/${n}`, { recursive: true }); return `${OUT}/${n}`; };
 const part = async (n, f) => { if (!parts.includes(n)) return; const t = Date.now(); try { note(`${await f()} (${((Date.now() - t) / 60000).toFixed(1)} min)`); } catch (e) { bad++; note(`${n} BROKE: ${e.message.slice(0, 200)}`); } };
@@ -15,5 +16,7 @@ await part('picture', async () => { const got = []; for (const [n, o] of [['dev'
 await part('fixed', async () => { const S = await sites(P, ['b']), d = dir('fixed'), a = await proto(P, d, S.b + page, 'B', { film: false, ends: P.back ? undefined : ['tap', 'button', 'turn', 'double tap'] }), // an iPhone simulator takes no Escape from here
     s = await proto(P, d, S.b + page, 'B', { ways: ['left', 'right'], ends: ['tap', 'button', 'turn'], film: false }); bad += a.bad + s.bad; return `the picture with the fix: ${a.good + s.good} passed, ${a.bad + s.bad} failed`; });
 await part('busy', async () => { const S = await sites(P, ['b']), a = await busy(P, dir('busy'), S.b + page, 'the page held for a second'); bad += a.bad; return a.s; });
+await part('press', async () => { const S = await sites(P, ['dev', 'fix']), a = await press(P, dir('press'), { today: S.dev + page, fix: S.fix + page }); bad += a.bad; return a.s; });
+await part('rehearsal', async () => { const S = await sites(P, ['fix']), a = await proto(P, dir('rehearsal'), S.fix + page, 'fix', { film: false, ends: ['tap', 'turn'] }); bad += a.bad; return `the picture with the component's script: ${a.good} passed, ${a.bad} failed`; });
 note(`over after ${at()}`); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.map((l) => `- ${l}`).join('\n') + '\n');
 await P.end(); process.exit(bad ? 1 : 0);
