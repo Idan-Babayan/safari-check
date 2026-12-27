@@ -34,6 +34,7 @@
   on(d, 'touchcancel', (e) => put('touch taken over', { fingers: e.touches.length, moves }));
   on(d, 'click', (e) => put('click', { on: what(e.target), client: `${r(e.clientX)},${r(e.clientY)}` }));
   on(d, 'dblclick', () => put('dblclick'));
+  for (const type of ['pointerdown', 'pointerup', 'pointercancel']) on(window, type, (e) => put(type, { kind: `${e.pointerType}${e.isPrimary ? ' first' : ''}` }));
   on(d, 'wheel', () => put('wheel'));
   on(d, 'keydown', (e) => put('key', { key: e.key }));
   for (const type of ['cancel', 'close', 'toggle']) on(d, type, (e) => put(type, { on: what(e.target), state: e.newState }));

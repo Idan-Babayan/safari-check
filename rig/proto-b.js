@@ -28,7 +28,6 @@
 
   addEventListener('pointerdown', (event) => {
     if (event.isPrimary) { fingers.clear(); handled = false; }
-    if (event.pointerType === 'mouse') quiet = 0;
     if (event.pointerType === 'mouse' || !(event.target instanceof Element) || !document.body.classList.contains(OPEN)) return;
     const dialog = event.target.closest('.starlight-image-zoom-dialog'), shown = dialog?.querySelector('.starlight-image-zoom-image');
     if (!shown || dialog.style.touchAction !== 'none' || fingers.size === 2) return;
@@ -59,9 +58,9 @@
     else { pose = picture.animate(move(), { duration: 1, fill: 'both' }); pose.pause(); }
   }, true);
 
-  // Safari sends a click after a gesture too, where two fingers spread evenly (it takes them for a two-finger tap) or one ended near where it went down, now and
-  // then as late as the next touch, and the plugin shuts the picture on any click. So for half a second after a gesture that posed the picture no click gets
-  // through, unless a plain tap came in between. A key's click has no detail and always does.
+  // Safari sends a click after a gesture too, at once where two fingers spread evenly (it takes them for a two-finger tap), a tenth of a second later where one
+  // slipped a little, and the plugin shuts the picture on any click. So for half a second after a gesture that posed the picture no click gets through, unless a
+  // plain tap came in between. A key's click has no detail and always does.
   const lift = (event) => {
     if (fingers.delete(event.pointerId) && !fingers.size) quiet = handled ? event.timeStamp + 500 : 0;
   };
