@@ -21,7 +21,7 @@ The fingers are put on the glass by the phone's own system, so the browser and i
    | `parts` | which tests | `menu picture press` |
    | `site` | which site | `https://dev.idanlab.pages.dev` |
 
-3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step.
+3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step. `bash tools/summary.sh` prints the same summary in a terminal, with every failure.
 
 Android takes about 15 minutes, and an iPhone about 35, half of that waiting for the Mac to settle after its phone has booted.
 
@@ -40,7 +40,7 @@ Android takes about 15 minutes, and an iPhone about 35, half of that waiting for
 
 ## Quick rounds
 
-`live.yml` keeps booted phones for as long as `minutes` says, and runs every script pushed to `jobs/` once, so a fix can be tried in minutes. A script named `x@ios.mjs` runs on iPhones alone, `x@android.mjs` on Android. What it prints and photographs comes back on the branch `out-<phone>-<run>`, and a file called `jobs/STOP` ends the run. `rig/sites.mjs` serves a build of the site there with a script of ours put in, for a fix that is not on `dev`.
+`live.yml` keeps booted phones for as long as `minutes` says, and runs every script pushed to `jobs/` once, so a fix can be tried in minutes. A script named `x@ios.mjs` runs on iPhones alone, `x@android.mjs` on Android. What it prints and photographs comes back on the branch `out-<phone>-<run>`, which `bash tools/pull.sh <phone>` brings here, and a file called `jobs/STOP` ends the run. Those branches hold films and grow large, so delete them once they are read. `rig/sites.mjs` serves a build of the site there with a script of ours put in, for a fix that is not on `dev`.
 
 ## What it cannot do
 
