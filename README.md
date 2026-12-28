@@ -28,7 +28,7 @@ Android takes about 15 minutes, and an iPhone 25 to 40, half of that waiting for
 ## What it tests
 
 - `menu`: the phone menu, upright and sideways both ways round, with the browser's bar large and small. The list scrolls to its end, the icons at its foot are clear of the phone's own bar and answer a tap, and a turn shuts the menu and leaves the page alive.
-- `picture`: a picture opened from a writeup. It stays under two fingers and under one, quick or slow, while nothing else moves or changes size. It shuts only on a tap, its button, Escape, Android's back gesture or a turn, and the writeup is then where it was and as large as it was.
+- `picture`: a picture opened from a writeup. It stays under two fingers and under one, quick or slow, while nothing else moves or changes size. It shuts only on a tap, its button, Escape, Android's back gesture or a turn, and the writeup is then where it was and as large as it was. A press of one second on its button shuts it too, a swipe begun while it shuts is left to the browser, and Android's Back twice shuts it, each with the page still alive afterwards. How far an iPhone scrolls for that swipe is only reported.
 - `press`: on Android, a long press on a picture in the writeup still brings the browser's own menu. What it brings on an open picture is only reported. The iPhone simulator shows that menu for a link and for no picture, on any page, so it is not asked.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 

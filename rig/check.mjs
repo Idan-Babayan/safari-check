@@ -4,7 +4,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import P from './phone.mjs';
 import { menu } from './test-menu.mjs';
-import { openPicture } from './test-open-picture.mjs';
+import { closePicture, openPicture } from './test-open-picture.mjs';
 import { press } from './test-press.mjs';
 import { busy } from './test-busy.mjs';
 
@@ -18,7 +18,8 @@ const TESTS = {
     // An iPhone has no back gesture for an open picture, and its simulator takes no Escape from here.
     const a = await openPicture(P, dir('picture'), WRITEUP, tag, { film: false, ends: P.back ? undefined : ['tap', 'button', 'turn', 'double tap'] });
     const b = await openPicture(P, dir('picture'), WRITEUP, tag, { film: false, ways: ['left', 'right'], ends: ['tap', 'button', 'turn'] });
-    return { good: a.good + b.good, bad: a.bad + b.bad };
+    const c = await closePicture(P, dir('picture'), WRITEUP, tag);
+    return { good: a.good + b.good + c.good, bad: a.bad + b.bad + c.bad, says: c.says };
   },
   // The simulator's Safari shows its menu for a link and never for a picture, on a bare page either, so an iPhone is not asked.
   press: () => (P.back ? press(P, dir('press'), { [tag]: WRITEUP }) : { good: 0, bad: 0, says: 'Not asked: no picture brings a menu on this simulator' }),

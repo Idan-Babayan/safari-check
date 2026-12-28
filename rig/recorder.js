@@ -29,6 +29,8 @@
   let moves = 0;
   const spot = (t) => ({ client: `${r(t.clientX)},${r(t.clientY)}`, screen: `${r(t.screenX)},${r(t.screenY)}` });
   on(d, 'touchstart', (e) => { moves = 0; put('touch down', { fingers: e.touches.length, on: what(e.target), ...spot(e.changedTouches[0]) }); });
+  // Heard last, once every listener of the page has had the touch: whether the page kept it from the browser.
+  on(window, 'touchstart', (e) => { if (e.defaultPrevented) put('touch claimed'); }, false);
   on(d, 'touchmove', () => { moves++; });
   on(d, 'touchend', (e) => put('touch up', { fingers: e.touches.length, moves, ...spot(e.changedTouches[0]) }));
   on(d, 'touchcancel', (e) => put('touch taken over', { fingers: e.touches.length, moves }));

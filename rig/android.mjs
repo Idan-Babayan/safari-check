@@ -101,7 +101,7 @@ export const turn = async (way) => {
 };
 export const facing = async () => adb('shell', 'settings', 'get', 'system', 'user_rotation').trim();
 export const key = async (name) => { adb('shell', 'input', 'keyevent', { Escape: '111' }[name]); };
-export const back = async () => { adb('shell', 'input', 'keyevent', '4'); };
+export const back = async (times = 1) => { adb('shell', 'input', 'keyevent', ...Array(times).fill('4')); };
 export const find = async (using, value) => (await appium('POST', '/elements', { using, value })).map((e) => Object.values(e)[0]);
 export const rect = async (id) => { const r = await appium('GET', `/element/${id}/rect`); return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v / density])); };
 export const source = () => appium('GET', '/source');

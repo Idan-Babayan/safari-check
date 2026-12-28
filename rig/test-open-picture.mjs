@@ -61,3 +61,43 @@ export const openPicture = async (P, OUT, url, tag, { ways = ['upright'], ends =
   }
   await P.turn('upright').catch(() => {}); const { good, bad } = L.score(); say(`OPEN PICTURE ${tag} ${bad ? `${bad} of ${good + bad} FAILED` : `ALL ${good} PASSED`}`); return { good, bad };
 };
+
+// The picture asked to shut slowly, with the next finger already on its way, or twice. Each case starts on a fresh page and ends by asking whether the page is alive:
+// it answers a swipe, and the picture opens again.
+export const closePicture = async (P, OUT, url, tag) => {
+  const L = lab(P, OUT), { say, verdict } = L, path = new URL(url).pathname; let says = '';
+  const open = async () => { await L.bring(IMG); await L.corner(); return L.step('tapped the picture', () => L.tap(IMG)); };
+  const CASES = {
+    'a press of one second on its button': async () => { const b = await L.box(CLOSE), [x, y] = await L.screenOf(b.x + b.w / 2, b.y + b.h / 2); return L.step('pressed it', () => P.fingers([[0, x, y], [1000, x, y]])); },
+    // The picture is on its way home for 300 ms, and the swipe has to begin within them. One that came too late is made again, sooner.
+    'a tap, with a swipe straight after it': async (opened) => {
+      const x = P.screen.w / 2, y = P.screen.h * 0.6; let from = opened.y;
+      for (const gap of [70, 40, 20]) {
+        const t = 60 + gap, s = await L.step(`tapped, then swiped after ${gap} ms`, () => P.fingers([[[0, x, y], [60, x, y]], [[t, x, y], [t + 30, x, y], [t + 290, x, y - 240], [t + 500, x, y - 240]]]));
+        const i = s.events.findIndex((e) => e.e === 'PICTURE CLOSES'), later = s.events.slice(i + 1), down = later.find((e) => e.e === 'touch down'), moved = Math.round(s.y - from);
+        if (i >= 0 && down?.pic !== 'closing' && gap > 20) { say('       the swipe came too late'); from = (await open()).y; continue; }
+        verdict(i >= 0 && down?.pic === 'closing', `the swipe begins while the picture shuts${down && i >= 0 ? `, ${down.t - s.events[i].t} ms into it` : ''}`); verdict(!later.some((e) => e.e === 'touch claimed'), 'the page leaves that swipe to the browser');
+        // Whether Safari scrolls for a finger that came down while the page was held is Safari's own affair, so an iPhone only reports it.
+        if (P.back) verdict(moved > 100, `and it scrolls the writeup (${moved} px for 240)`); else { says = `A swipe of 240 begun while the picture shut scrolled ${moved} px`; say(`       ${says}`); }
+        return s;
+      }
+    },
+    // Chrome asks the page the first time and shuts its dialog itself the second. A second Back that comes after the picture is gone leaves the page, as it should, and is made again.
+    ...(P.back && { 'Back twice': async () => {
+      for (let i = 0; i < 3; i++) { await P.back(2); await sleep(1100); if ((await P.js('return location.pathname')) === path) break; say('       the second Back came too late'); await L.visit(url); await open(); }
+      return L.step('pressed Back twice', async () => {}, { settle: 0 });
+    } }),
+  };
+  for (const [name, close] of Object.entries(CASES)) {
+    L.tagged(`${tag} upright, shut by ${name}: `);
+    try {
+      await L.face('upright'); await L.visit(url); const opened = await open(); if (!verdict(opened.pic === 'open', 'a tap opens the picture')) continue;
+      const s = await close(opened); verdict(s.pic === 'shut', `${name} shuts it`);
+      const left = await P.js(() => ({ dialogs: document.querySelectorAll('.starlight-image-zoom-dialog').length, hidden: document.querySelectorAll('.starlight-image-zoom-source').length, body: document.body.getAttribute('style') || '' }));
+      verdict(left.dialogs === 0 && left.hidden === 0 && !/overflow|width/.test(left.body), `nothing is left over (${JSON.stringify(left)})`);
+      await L.hand(160); const y = (await L.state()).y; if (!verdict(near(y - s.y, 160, 60), `the page answers the next swipe (${Math.round(y - s.y)} px for 160)`)) continue;
+      verdict((await open()).pic === 'open', 'and the picture opens again');
+    } catch (e) { say(`BROKE ${name}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); }
+  }
+  const { good, bad } = L.score(); say(`CLOSING ${tag} ${bad ? `${bad} of ${good + bad} FAILED` : `ALL ${good} PASSED`}`); return { good, bad, says };
+};
