@@ -23,7 +23,7 @@ The fingers are put on the glass by the phone's own system, so the browser and i
 
 3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step. `bash tools/summary.sh` prints the same summary in a terminal, with every failure.
 
-Android takes about 15 minutes, and an iPhone about 35, half of that waiting for the Mac to settle after its phone has booted.
+Android takes about 15 minutes, and an iPhone 25 to 40, half of that waiting for the Mac to settle after its phone has booted. The wait for a Mac comes on top.
 
 ## What it tests
 
