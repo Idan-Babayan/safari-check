@@ -95,7 +95,7 @@ export const closePicture = async (P, OUT, url, tag) => {
       const s = await close(opened); verdict(s.pic === 'shut', `${name} shuts it`);
       const left = await P.js(() => ({ dialogs: document.querySelectorAll('.starlight-image-zoom-dialog').length, hidden: document.querySelectorAll('.starlight-image-zoom-source').length, body: document.body.getAttribute('style') || '' }));
       verdict(left.dialogs === 0 && left.hidden === 0 && !/overflow|width/.test(left.body), `nothing is left over (${JSON.stringify(left)})`);
-      await L.hand(160); const y = (await L.state()).y; if (!verdict(near(y - s.y, 160, 60), `the page answers the next swipe (${Math.round(y - s.y)} px for 160)`)) continue;
+      const { y } = await L.step('swiped once more', () => L.hand(160), { settle: 0 }); if (!verdict(near(y - s.y, 160, 60), `the page answers the next swipe (${Math.round(y - s.y)} px for 160)`)) continue;
       verdict((await open()).pic === 'open', 'and the picture opens again');
     } catch (e) { say(`BROKE ${name}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); }
   }
