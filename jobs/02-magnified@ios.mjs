@@ -37,14 +37,14 @@ const print = (o, pad = '       ') => say(pad + Object.entries(o).map(([k, v]) =
 const look = async (what) => { say(`LOOK ${what}`); print(await P.js('return __z.look()')); };
 const took = async () => { for (const e of await P.js('return __z.take()')) print(e, '         '); };
 // Touches at known points of the screen, slid too far for a tap, so nothing opens.
-const touch = async (what, ...spots) => { for (const [x, y] of spots) { say(`TOUCH ${what}, at ${x},${y} of the screen`); await P.fingers([[0, x, y], [60, x, y], [200, x + 26, y], [260, x + 26, y]]); await sleep(900); await took(); } };
+const touch = async (what, ...spots) => { for (const [x, y] of spots) { say(`TOUCH ${what}, at ${x},${y} of the screen`); await P.fingers([[0, x, y], [60, x, y], [260, x + 90, y], [330, x + 90, y]]); await sleep(1200); await took(); say(`         picture ${(await L.state()).pic}`); } };
 const trial = async (how) => { await P.js(`__z.take(); __z.trial(${JSON.stringify(how)})`); await sleep(900); await L.shot(`trial ${JSON.stringify(how)}`); await sleep(1700); say(`TRIAL ${JSON.stringify(how)}`); await took(); };
 const visit = async (n) => { await L.visit(`${PAGE}?n=${n}`); say('probe ' + await P.js(`return (${PROBE})`)); };
 
 const round = async (way, n) => {
   L.tagged(`${way}: `); await L.face(way); await visit(n); await L.bring(IMG, 0.5); await L.corner(); await look(`${way}, at its own size`);
   const W = way === 'upright' ? P.screen.w : P.screen.h, H = way === 'upright' ? P.screen.h : P.screen.w;
-  await touch('at its own size', [W * 0.3, H * 0.45], [W * 0.6, H * 0.7]);
+  await touch('at its own size', [W * 0.3, H * 0.75], [W * 0.6, H * 0.8]);
   const b = await L.box(IMG), [px, py] = await L.screenOf(b.x + b.w * 0.3, b.y + b.h * 0.35);
   await L.step('pinched the writeup open on the picture, off its middle', () => L.pinch(px, py, 80, 215, { angle: way === 'upright' ? 90 : 0, hold: 300 }), { settle: 1800 }); await took(); await look(`${way}, magnified`);
   await touch('magnified', [W * 0.3, H * 0.45], [W * 0.6, H * 0.7]);
