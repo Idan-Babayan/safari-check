@@ -23,7 +23,14 @@ export const lab = (P, OUT) => {
   const step = async (label, f, { settle = 1100, photo = true } = {}) => {
     await f(); await sleep(settle); const s = await state(); say(`${tag}${label}: ${short(s)}`); const l = await events(label); if (photo) await shot(label); return { ...s, events: l };
   };
-  const visit = async (url, wait = 2500) => { await P.open(url); await sleep(wait); for (let i = 0; i < 40 && !(await P.js(() => document.readyState === 'complete' && Boolean(document.body)).catch(() => false)); i++) await sleep(700); await P.js(`return (${RECORDER})`); await sleep(300); await P.js('return __rec.take()'); const s = await state(); say(`${tag}at ${url.replace(/^https?:\/\//, '')}: ${short(s)}`); return s; };
+  // A swamped Mac can take half a minute to leave the page it is on, which is complete and answers for the one asked for. So the page it leaves is marked, and the
+  // new one has to say its own address.
+  const visit = async (url, wait = 2500) => {
+    const there = () => P.js((u) => location.href === u && !window.__left && document.readyState === 'complete' && Boolean(document.body), new URL(url).href).catch(() => false); let here = false;
+    for (let k = 0; k < 3 && !here; k++) { if (k) say(`${tag}still not there: asked for again`); await P.js('window.__left = true').catch(() => {}); await P.open(url); await sleep(wait); for (let i = 0; i < 60 && !(here = await there()); i++) await sleep(700); }
+    if (!here) throw new Error(`the page never came: ${url}`);
+    await P.js(`return (${RECORDER})`); await sleep(300); await P.js('return __rec.take()'); const s = await state(); say(`${tag}at ${url.replace(/^https?:\/\//, '')}: ${short(s)}`); return s;
+  };
 
   // Where the page's corner is on the screen, asked with a finger: it goes down, slides sideways, too far for a tap, and the page says where it went down.
   const corner = async () => {
