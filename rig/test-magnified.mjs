@@ -22,9 +22,11 @@ export const magnified = async (P, OUT, url, tag, { ways = ['upright'], ends = [
       const first = await L.step('opened on the page at its own size', () => L.tap(IMG), { photo: false }); if (!verdict(first.pic === 'open', 'a tap opens the picture')) continue;
       const own = { pic: await L.seen(PIC), button: await L.seen(CLOSE), high: screen(first)[1] }; await L.step('shut again', () => L.tapAt(z.x + own.pic.x + own.pic.w / 2, z.y + own.pic.y + own.pic.h / 2), { photo: false });
       const b = await L.box(IMG), [px, py] = await L.screenOf(b.x + b.w * 0.28, b.y + b.h * 0.3), k = flat ? 0.5 : 1; await L.step('pinched the writeup, off the picture\'s middle', () => L.pinch(px, py, 80, 240, { angle: flat ? 0 : 90, hold: 250 }), { settle: 1900, photo: false });
-      const before = await L.step('moved the page under one finger', () => L.drag(px + 30, py + 60 * k, px - 20, py - 40 * k, 350, 250), { settle: 1500 });
+      await L.step('moved the page under one finger', () => L.drag(px + 30, py + 60 * k, px - 20, py - 40 * k, 350, 250), { settle: 1500, photo: false });
+      // Asked again where the page's corner is, a finger slides, and that moves a magnified page too. So it is asked before the page's place is read.
+      const c = await L.corner(), before = await L.step('ready', async () => {}, { settle: 700 });
       if (!verdict(before.pic === 'shut' && before.zoom > 1.5, `the page is magnified, ${before.zoom} times`)) continue; await P.js('return __follow.take()');
-      const spot = await P.js((q) => __rec.bare(document.querySelector(q)), IMG); if (!spot) throw new Error('no part of the picture is on the screen'); const [tx, ty] = await L.screenOf(...spot), c = await L.corner();
+      const spot = await P.js((q) => __rec.bare(document.querySelector(q)), IMG); if (!spot) throw new Error('no part of the picture is on the screen'); const [tx, ty] = await L.screenOf(...spot);
       const o = await L.step('tapped the picture', () => L.tapAt(tx, ty), { settle: 1500 }); if (!verdict(o.pic === 'open', 'a tap opens the picture there too')) continue;
       const pic = await L.seen(PIC), button = await L.seen(CLOSE), [, high] = screen(o), want = { ...own.pic, y: own.pic.y + (high - own.high) / 2 };
       verdict(same(pic, want, 2.5), `the picture is as large and where it is on a page at its own size (${at(pic)}, there ${at(want)})`); verdict(same(button, own.button, 2.5), `so is its button (${at(button)}, there ${at(own.button)})`);
