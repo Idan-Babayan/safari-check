@@ -1,13 +1,12 @@
 // in place of: touchcancel
 document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption', '');
-  /** The plugin's names: the class <body> has while a picture is open, its dialog, the copy of the picture the
-      dialog shows, and the picture in the page, hidden meanwhile. */
+  /** The plugin's names: the class <body> has while a picture is open, what the dialog is copied from, the
+      dialog, the copy of the picture it shows, and the picture in the page, hidden meanwhile. */
   const OPENED = 'starlight-image-zoom-opened';
+  const PATTERN = 'starlight-image-zoom template';
   const DIALOG = '.starlight-image-zoom-dialog';
   const COPY = '.starlight-image-zoom-image';
   const SOURCE = '.starlight-image-zoom-source';
-  /** What the plugin copies to make its dialog. */
-  const PATTERN = 'starlight-image-zoom template';
   /** The points a finger may slip in a tap on the picture, and the milliseconds that tap may last. */
   const TAP_SLIP = 8;
   const TAP_TIME = 500;
@@ -15,7 +14,9 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
   const MAX_SCALE = 5;
   /** A change of the layout's height that no browser's bars make, and a split screen does, in points. */
   const BEYOND_BARS = 200;
-  /** In the dialog's own points, which are points of the screen: a finger on a magnified page is counted in larger ones. */
+  /** From how many times on a page counts as magnified. */
+  const MAGNIFIED = 1.02;
+  /** Counted in the dialog's own points, which on a magnified page are points of the screen as well. */
   /** `button` is the dialog's, when the finger went down on it. */
   const root = document.documentElement;
   const viewport = window.visualViewport ;
@@ -36,11 +37,23 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
   /** The dialog of a picture that is on its way home, and whether the finger came down meanwhile. */
   let leaving                           = null;
   let late = false;
-  /** Whether the last click came from the keyboard. */
+  /** Whether the last click was made by a key. */
   let byKey = false;
+  /** How many times the reader has magnified the page. (Safari's visualViewport.scale is late after a pinch, its
+      width is not.) */
+  function magnified()         {
+    return root.clientWidth / viewport.width;
+  }
+  /** The dialog's corner, as this browser counts places, and how many of the dialog's points one of the page's
+      is. Asked of the dialog itself, because on a magnified page Safari counts from the corner of what is on the
+      screen, and other browsers from the corner of the layout. */
+  function bearings()                                               {
+    const { left, top, width: across } = dialog .getBoundingClientRect();
+    return { left, top, ratio: dialog .offsetWidth / across };
+  }
   /** Between the first two fingers: where the middle is, and how far apart they are. */
   function grip(fingers           )       {
-    const { left, top, ratio } = frame();
+    const { left, top, ratio } = bearings();
     const a = fingers.item(0) ;
     const b = fingers.item(1) ?? a;
     return {
@@ -48,13 +61,6 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
       y: ((a.clientY + b.clientY) / 2 - top) * ratio,
       apart: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) * ratio,
     };
-  }
-  /** Where the dialog's corner is, and how many of the dialog's own points one of the page's is. Asked of the
-      dialog itself, because on a magnified page Safari counts a place from the corner of what is on the
-      screen, and other browsers from the corner of the layout. */
-  function frame()                                               {
-    const { left, top, width: wide } = dialog .getBoundingClientRect();
-    return { left, top, ratio: dialog .offsetWidth / wide };
   }
   /** From where the picture is now to another pose, or to the same one: a held animation shows its first
       keyframe. */
@@ -64,43 +70,39 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
   function within(value        , limit        )         {
     return Math.max(-limit, Math.min(limit, value));
   }
-  /** Safari's visualViewport.scale is late after a pinch, its width is not. */
-  function magnified()          {
-    return viewport.width * 1.02 < root.clientWidth;
-  }
-  /** On a magnified page the dialog the plugin is about to make is put over the part on the screen, at the
-      page's own size. */
+  /** Puts the dialog the plugin is about to make over the part of a magnified page that is on the screen, and
+      makes it as large as the screen. (The plugin's own 100dvh does not follow Safari's bar on such a page.) */
   function place()       {
     const pattern = document.querySelector(PATTERN)                              ;
     const made = pattern?.content.querySelector('dialog');
     if (!made) return;
-    const { offsetLeft, offsetTop, width: wide, height: high } = viewport;
-    const zoom = root.clientWidth / wide;
-    // The plugin's 100dvh is no measure here: on a magnified page Safari leaves it as it was when its bar moves.
-    Object.assign(made.style, magnified()
-      ? { height: `${high * zoom}px`, transform: `translate(${offsetLeft}px, ${offsetTop}px) scale(${1 / zoom})`, transformOrigin: '0 0' }
-      : { height: '', transform: '', transformOrigin: '' });
+    made.removeAttribute('style');
+    const times = magnified();
+    if (times < MAGNIFIED) return;
+    made.style.height = `${viewport.height * times}px`;
+    made.style.transformOrigin = '0 0';
+    made.style.transform = `translate(${viewport.offsetLeft}px, ${viewport.offsetTop}px) scale(${1 / times})`;
   }
-  /** In that dialog the picture's size and its way home are worked out again. */
-  function refit(opened                   , copy                  , from                  )       {
-    const { left, top, ratio } = frame();
-    const [fullWidth, fullHeight] = [opened.offsetWidth, opened.offsetHeight];
-    const [planned, plannedHeight] = [parseFloat(copy.style.width), parseFloat(copy.style.height)];
-    const grown = Math.min(fullWidth / planned, fullHeight / plannedHeight, Math.max(1, from.naturalWidth / planned));
+  /** Works out again, in a dialog that was put in its place, how large the picture is and where its way home
+      ends, and sends it off from there. */
+  function refit(shown                   , copy                  , from                  )       {
+    const { left, top, ratio } = bearings();
+    const [across, down] = [shown.offsetWidth, shown.offsetHeight];
+    const [planned, plannedDown] = [parseFloat(copy.style.width), parseFloat(copy.style.height)];
+    // As large as fits, and no larger than the file.
+    const grown = Math.min(across / planned, down / plannedDown, Math.max(1, from.naturalWidth / planned));
     const w = planned * grown;
-    const h = plannedHeight * grown;
+    const h = plannedDown * grown;
     const home = from.getBoundingClientRect();
-    const across = (home.width * ratio) / w;
-    const down = (home.height * ratio) / h;
-    const toX = (home.left + home.width / 2 - left) * ratio - fullWidth / 2;
-    const toY = (home.top + home.height / 2 - top) * ratio - fullHeight / 2;
-    const way = `scale(${across}, ${down}) translate3d(${toX / across}px, ${toY / down}px, 0)`;
+    const scaleX = (home.width * ratio) / w;
+    const scaleY = (home.height * ratio) / h;
+    const moveX = ((home.left + home.width / 2 - left) * ratio - across / 2) / scaleX;
+    const moveY = ((home.top + home.height / 2 - top) * ratio - down / 2) / scaleY;
+    const way = `scale(${scaleX}, ${scaleY}) translate3d(${moveX}px, ${moveY}px, 0)`;
     copy.dataset.zoomTransform = way;
-    Object.assign(copy.style, {
-      width: `${w}px`, height: `${h}px`, left: `${(fullWidth - w) / 2}px`, top: `${(fullHeight - h) / 2}px`,
-      transition: 'none', transform: way,
-    });
-    // It sets out from there, as the plugin had it do.
+    Object.assign(copy.style, { width: `${w}px`, height: `${h}px` });
+    Object.assign(copy.style, { left: `${(across - w) / 2}px`, top: `${(down - h) / 2}px` });
+    Object.assign(copy.style, { transition: 'none', transform: way });
     copy.getBoundingClientRect();
     Object.assign(copy.style, { transition: '', transform: '' });
   }
@@ -161,26 +163,27 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
   }
   function onOpen()       {
     const opened = document.querySelector(DIALOG)                            ;
-    const copy = opened?.querySelector(COPY) ?? null;
+    if (opened === null) return;
     // Asked twice, the browser shuts the dialog itself, and a resize makes the plugin finish.
-    opened?.addEventListener('close', () => window.dispatchEvent(new Event('resize')));
-    // The browser rings the button it focuses, however the picture was opened. Without a key it is focused again,
-    // with no ring, which takes letting go of it first.
+    opened.addEventListener('close', () => window.dispatchEvent(new Event('resize')));
     if (!byKey) {
-      const button = opened?.querySelector('button');
+      const button = opened.querySelector('button');
       button?.blur();
       button?.focus({ focusVisible: false, preventScroll: true });
     }
-    // An SVG, left to the plugin: with no dialog here, nothing else in this script applies to it.
-    if (opened === null || !(copy instanceof HTMLImageElement)) return;
+    const copy = opened.querySelector(COPY);
+    // An SVG, left to the plugin, where it lies too: with no dialog here, nothing else in this script applies.
+    if (!(copy instanceof HTMLImageElement)) {
+      opened.removeAttribute('style');
+      return;
+    }
     dialog = opened;
     picture = copy;
     source = document.querySelector(SOURCE)                    ;
     width = root.clientWidth;
     height = root.clientHeight;
     dialog.style.touchAction = 'none';
-    if (magnified()) {
-      // Safari scrolls a magnified page to keep the focused button clear of this padding.
+    if (dialog.style.transform !== '') {
       root.style.scrollPaddingTop = '0';
       refit(dialog, picture, source);
     }
@@ -193,11 +196,12 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     // A turn shut it, or a split screen: the writeup is laid out anew, and Safari can leave it hundreds of
     // pixels away. A reader who lost the picture that way is brought back to it. No other close moves the page.
     if (resized && source !== null) {
-      // Counted on the page, where every browser agrees, against the part of it on the screen.
-      const { left, top, width: wide, height: high } = source.getBoundingClientRect();
-      const offX = left + wide / 2 + window.scrollX - viewport.pageLeft;
-      const offY = top + high / 2 + window.scrollY - viewport.pageTop;
-      if (offX < 0 || offX > viewport.width || offY < 0 || offY > viewport.height) source.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      // Its middle, from the corner of what is on the screen: counted on the page, where every browser agrees.
+      const { left, top, width: across, height: down } = source.getBoundingClientRect();
+      const toX = left + across / 2 + window.scrollX - viewport.pageLeft;
+      const toY = top + down / 2 + window.scrollY - viewport.pageTop;
+      const seen = toX >= 0 && toX <= viewport.width && toY >= 0 && toY <= viewport.height;
+      if (!seen) source.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
     }
     // The enlarged picture shrinks back while the plugin's own move carries it home.
     if (pose !== null && picture !== null && picture.isConnected) {
@@ -235,7 +239,7 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     if (bars) event.stopImmediatePropagation();
     else resized = true;
   }, true);
-  // The click that opens a picture, before the plugin hears it. A key's click has no detail.
+  // The click that opens a picture is one of these, heard before the plugin hears it. A key's has no detail.
   window.addEventListener('click', (event) => {
     byKey = event.detail === 0;
     if (dialog === null) place();
