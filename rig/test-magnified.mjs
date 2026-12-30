@@ -13,14 +13,16 @@ const screen = (s) => s.vis.split(' at ')[0].split('x').map((n) => Number(n) * s
 
 export const magnified = async (P, OUT, url, tag, { ways = ['upright'], ends = ['tap', 'button', 'Escape', 'back', 'turn', 'double tap'], film = false } = {}) => {
   const L = lab(P, OUT), { say, verdict } = L;
+  const measured = {};
   for (const way of ways) for (const end of ends) {
     if (end === 'back' && !P.back) continue;
     L.tagged(`${tag} ${way}, the page magnified, shut by ${end}: `); let f = null; const flat = way !== 'upright';
     try {
-      await L.face(way); await L.visit(url); await P.js(`return (${FOLLOW})`); if (film) f = await L.film('film'); await L.bring(IMG, 0.5); const z = await L.corner();
-      // The measure: the same picture, on the page at its own size.
-      const first = await L.step('opened on the page at its own size', () => L.tap(IMG), { photo: false }); if (!verdict(first.pic === 'open', 'a tap opens the picture')) continue;
-      const own = { pic: await L.seen(PIC), button: await L.seen(CLOSE), high: screen(first)[1] }; await L.step('shut again', () => L.tapAt(z.x + own.pic.x + own.pic.w / 2, z.y + own.pic.y + own.pic.h / 2), { photo: false });
+      await L.face(way);
+      // The measure, once for each way up: the same picture, on the page at its own size. The page is loaded afresh after it, because Chrome for Android can be deaf to
+      // a gesture for about a second after a tap on a box with `touch-action: none`, which the open picture is, and any bare page shows the same.
+      if (!measured[way]) { await L.visit(url); await L.bring(IMG, 0.5); await L.corner(); const first = await L.step('opened on the page at its own size', () => L.tap(IMG), { photo: false }); if (!verdict(first.pic === 'open', 'a tap opens the picture')) continue; measured[way] = { pic: await L.seen(PIC), button: await L.seen(CLOSE), high: screen(first)[1] }; }
+      const own = measured[way]; await L.visit(url); await P.js(`return (${FOLLOW})`); if (film) f = await L.film('film'); await L.bring(IMG, 0.5); await L.corner();
       const b = await L.box(IMG), [px, py] = await L.screenOf(b.x + b.w * 0.28, b.y + b.h * 0.3), k = flat ? 0.5 : 1; await L.step('pinched the writeup, off the picture\'s middle', () => L.pinch(px, py, 80, 240, { angle: flat ? 0 : 90, hold: 250 }), { settle: 1900, photo: false });
       await L.step('moved the page under one finger', () => L.drag(px + 30, py + 60 * k, px - 20, py - 40 * k, 350, 250), { settle: 1500, photo: false });
       // Asked again where the page's corner is, a finger slides, and that moves a magnified page too. So it is asked before the page's place is read.

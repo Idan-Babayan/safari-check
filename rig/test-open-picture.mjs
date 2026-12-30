@@ -108,7 +108,9 @@ export const closePicture = async (P, OUT, url, tag) => {
       const s = await close(opened); verdict(s.pic === 'shut', `${name} shuts it`);
       const left = await P.js(() => ({ dialogs: document.querySelectorAll('.starlight-image-zoom-dialog').length, hidden: document.querySelectorAll('.starlight-image-zoom-source').length, body: document.body.getAttribute('style') || '' }));
       verdict(left.dialogs === 0 && left.hidden === 0 && !/overflow|width/.test(left.body), `nothing is left over (${JSON.stringify(left)})`);
-      const { y } = await L.step('swiped once more', () => L.hand(160), { settle: 0 }); if (!verdict(near(y - s.y, 160, 60), `the page answers the next swipe (${Math.round(y - s.y)} px for 160)`)) continue;
+      // Chrome for Android can be deaf to the first gesture after a tap on a box with `touch-action: none`, on any bare page too, so an unheard swipe is made once more.
+      let y = (await L.step('swiped once more', () => L.hand(160), { settle: 0 })).y; if (P.back && near(y, s.y, 1)) { say('       unheard: made again'); await sleep(2500); y = (await L.step('swiped again', () => L.hand(160), { settle: 0 })).y; }
+      if (!verdict(near(y - s.y, 160, 60), `the page answers the next swipe (${Math.round(y - s.y)} px for 160)`)) continue;
       verdict((await open()).pic === 'open', 'and the picture opens again');
     } catch (e) { say(`BROKE ${name}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); }
   }
