@@ -87,6 +87,8 @@ export const closePicture = async (P, OUT, url, tag) => {
         const t = 60 + gap, s = await L.step(`tapped, then swiped after ${gap} ms`, () => P.fingers([[[0, x, y], [60, x, y]], [[t, x, y], [t + 30, x, y], [t + 290, x, y - 240], [t + 500, x, y - 240]]]));
         const i = s.events.findIndex((e) => e.e === 'PICTURE CLOSES'), later = s.events.slice(i + 1), down = later.find((e) => e.e === 'touch down'), moved = Math.round(s.y - from);
         if (i >= 0 && down?.pic !== 'closing' && gap > 20) { say('       the swipe came too late'); from = (await open()).y; continue; }
+        // A simulator that brings the second finger too late every time has not asked the site anything.
+        if (!P.back && i >= 0 && down?.pic !== 'closing') { says = 'A swipe begun while the picture shuts was not asked: the second finger came too late three times'; say(`       ${says}`); return s; }
         verdict(i >= 0 && down?.pic === 'closing', `the swipe begins while the picture shuts${down && i >= 0 ? `, ${down.t - s.events[i].t} ms into it` : ''}`); verdict(!later.some((e) => e.e === 'touch claimed'), 'the page leaves that swipe to the browser');
         // Whether Safari scrolls for a finger that came down while the page was held is Safari's own affair, so an iPhone only reports it.
         if (P.back) verdict(moved > 100, `and it scrolls the writeup (${moved} px for 240)`); else { says = `A swipe of 240 begun while the picture shut scrolled ${moved} px`; say(`       ${says}`); }
