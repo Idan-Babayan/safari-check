@@ -1,10 +1,20 @@
 // The open picture passes when it follows the fingers and nothing else changes size, it shuts only on a tap, its button, Escape, Android's
-// back gesture or a turn, the writeup is then where and as large as it was, and the button and the caption stay in reach.
+// back gesture or a turn, the writeup is then where and as large as it was, and the button stays in reach. A tap leaves no ring on that button, the arrows wear the
+// site's own ink, and the picture shows no caption.
 import { readFileSync } from 'node:fs';
 import { lab, sleep } from './steps.mjs';
 
 const IMG = 'starlight-image-zoom-zoomable img', CLOSE = '.starlight-image-zoom-dialog .starlight-image-zoom-control', FOLLOW = readFileSync('rig/follow.js', 'utf8');
 const near = (a, b, by) => Math.abs(a - b) <= by;
+
+// Read in the page: whether the open picture's button wears its ring, whether there is a caption, and the colour of the arrows in both zoom buttons, the writeup's and the
+// dialog's, against the ink they have to wear, in both themes.
+export const looks = () => {
+  const root = document.documentElement, d = document.querySelector('.starlight-image-zoom-dialog'), b = d && d.querySelector('button'), was = root.dataset.theme, p = document.createElement('i'), arrows = {};
+  p.style.color = 'var(--tp-hud-ink)'; document.body.append(p);
+  for (const t of ['dark', 'light']) { root.dataset.theme = t; const ink = getComputedStyle(p).color; arrows[t] = [document.querySelector('starlight-image-zoom-zoomable button'), b].map((n) => (n ? getComputedStyle(n).color : 'none')).map((c) => (c === ink ? 'ink' : c)).join(' '); }
+  root.dataset.theme = was; p.remove(); return { ring: Boolean(b) && b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none', caption: Boolean(d && d.querySelector('figcaption')), arrows };
+};
 
 // How far the picture strayed from under the fingers, in points: the spot of it that was between them at the start of the gesture, against where they are now.
 export const judge = (rows, W) => {
@@ -28,7 +38,8 @@ export const openPicture = async (P, OUT, url, tag, { ways = ['upright'], ends =
       await L.face(way); const top = await L.visit(url); await P.js(`return (${FOLLOW})`); if (film) f = await L.film('film');
       await L.bring(IMG, bar === 'small' ? 0.56 : 0.4); await L.bar(bar, Number(top.win.split('x')[1])); const before = await L.step('ready', async () => {}, { photo: false }); await L.corner();
       const opened = await L.step('tapped the picture', () => L.tap(IMG)); if (!verdict(opened.pic === 'open', 'a tap opens the picture')) continue;
-      const pic = () => L.box('.starlight-image-zoom-image'), fit = await pic(), button0 = await L.box(CLOSE), caption0 = await L.box('.starlight-image-zoom-dialog figcaption'), [ww, wh] = opened.win.split('x').map(Number); await P.js('return __follow.take()');
+      const pic = () => L.box('.starlight-image-zoom-image'), fit = await pic(), button0 = await L.box(CLOSE), [ww, wh] = opened.win.split('x').map(Number), l = await P.js(looks); await P.js('return __follow.take()');
+      verdict(!l.ring, 'its button wears no ring after a tap'); verdict(l.arrows.dark === 'ink ink' && l.arrows.light === 'ink ink', `the arrows in both buttons wear the site's ink, in both themes (${JSON.stringify(l.arrows)})`); verdict(!l.caption, 'there is no caption');
       // Two fingers, off the picture's middle, so that a picture that grew about its own middle would slide away from under them.
       const [x, y] = await L.screenOf(fit.x + fit.w * 0.36, fit.y + fit.h * 0.42), r = Math.min(wh, ww) < 420 && way !== 'upright' ? 0.8 : 1;
       let s = await L.step('pinched open', () => L.pinch(x, y, 90 * r, 230 * r, { angle: way === 'upright' ? 90 : 0, hold: 200 })); let j = judge(await P.js('return __follow.take()'), fit.w); say(`       ${JSON.stringify(j)}`);
@@ -43,9 +54,9 @@ export const openPicture = async (P, OUT, url, tag, { ways = ['upright'], ends =
       // Hard strokes in all four directions, the ones that move a browser's bar. They start clear of the edges, where a stroke is the phone's own back gesture.
       const mx = way === 'upright' ? P.screen.w / 2 : P.screen.h / 2, my = way === 'upright' ? P.screen.h / 2 : P.screen.w * 0.55;
       for (const [dx, dy] of [[0, -300], [0, 300], [-240, 0], [240, 0]]) { const k = way === 'upright' ? 1 : 0.6; await L.drag(mx - (dx * k) / 2, my - (dy * k) / 2, mx + (dx * k) / 2, my + (dy * k) / 2, 180); await sleep(350); }
-      s = await L.step('four hard strokes', async () => {}); const b = await L.box(CLOSE), c = await L.box('.starlight-image-zoom-dialog figcaption'), reach = await P.js((q) => { const n = document.querySelector(q); if (!n) return {}; const v = n.getBoundingClientRect(), hit = document.elementFromPoint(v.x + v.width / 2, v.y + v.height / 2), k = (document.querySelector('.starlight-image-zoom-dialog figcaption') ?? n).getBoundingClientRect(), h2 = document.elementFromPoint(k.x + k.width / 2, k.y + 12); return { button: n.contains(hit), caption: Boolean(h2 && h2.closest('figcaption')) }; }, CLOSE);
+      s = await L.step('four hard strokes', async () => {}); const b = await L.box(CLOSE), reach = await P.js((q) => { const n = document.querySelector(q); if (!n) return false; const v = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(v.x + v.width / 2, v.y + v.height / 2)); }, CLOSE);
       verdict(s.pic === 'open' && s.zoom === 1 && s.y === opened.y, `still open after them, the writeup behind it unmoved (y ${s.y})`);
-      verdict(b && button0 && near(b.w, button0.w, 0.6) && near(b.x + b.w, Number(s.win.split('x')[0]) - (opened.win.split('x')[0] - button0.x - button0.w), 1) && near(b.y, button0.y, 1) && reach.button, 'the close button is where it was, and on top'); verdict(c && caption0 && near(c.w, caption0.w, 0.6) && near(c.h, caption0.h, 0.6) && reach.caption, 'so is the caption');
+      verdict(b && button0 && near(b.w, button0.w, 0.6) && near(b.x + b.w, Number(s.win.split('x')[0]) - (opened.win.split('x')[0] - button0.x - button0.w), 1) && near(b.y, button0.y, 1) && reach, 'the close button is where it was, and on top');
       if (end === 'tap') s = await L.step('tapped', () => L.tapAt(x, y));
       if (end === 'double tap') s = await L.step('tapped twice', () => L.doubleTap(x, y));
       if (end === 'button') s = await L.step('tapped its button', () => L.tap(CLOSE));
