@@ -10,9 +10,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.avif': 'image/avif', '.woff2': 'font/woff2', '.json': 'application/json', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8' };
 // The page's lines, four times a second and once more as it goes away.
 const STREAM = `(() => { const id = Math.random().toString(36).slice(2, 6); let q = []; const send = () => { if (!q.length) return; const b = JSON.stringify({ id, page: location.pathname, lines: q }); q = []; if (!navigator.sendBeacon('/__log', b)) fetch('/__log', { method: 'POST', body: b, keepalive: true }); }; setInterval(send, 250); addEventListener('pagehide', send); __rec.stream((l) => q.push(l)); })();`;
-// A file named *.module.js goes where a component's script does, after the writeup, as the module script a build makes of it.
-const MODULE = /\.module\.js$/, inPlace = (files) => (files ?? []).filter((f) => MODULE.test(f)).map((f) => `<script type="module">${readFileSync(existsSync(f) ? f : join(HERE, f), 'utf8')}</script> `).join('');
-const added = (files, record) => (files ?? []).filter((f) => !MODULE.test(f)).map((f) => { const s = readFileSync(existsSync(f) ? f : join(HERE, f), 'utf8'); return extname(f) === '.css' ? `<style>${s}</style>` : `<script>${s}</script>`; }).join('')
+// A file named *.module.js goes where a component's script does, after the writeup, as the module script a build makes of it. One that opens with
+// "// in place of: some words" takes the place of the page's own script that holds those words, or two would run at once. A page without that script is left alone.
+const MODULE = /\.module\.js$/, OWN = /<script type="module">((?:(?!<\/script>)[\s\S])*)<\/script>/g, text = (f) => readFileSync(existsSync(f) ? f : join(HERE, f), 'utf8');
+const inPlace = (html, files) => {
+  for (const f of (files ?? []).filter((n) => MODULE.test(n))) {
+    const s = text(f), old = /^\/\/ in place of: (.+)/.exec(s)?.[1].trim(), tag = `<script type="module">${s}</script>`;
+    html = old ? html.replace(OWN, (all, body) => (body.includes(old) ? tag : all)) : html.replace(/<footer\b/, (m) => `${tag} ${m}`);
+  }
+  return html;
+};
+const added = (files, record) => (files ?? []).filter((f) => !MODULE.test(f)).map((f) => { const s = text(f); return extname(f) === '.css' ? `<style>${s}</style>` : `<script>${s}</script>`; }).join('')
   + (record ? `<script>addEventListener('DOMContentLoaded', () => { ${readFileSync(join(HERE, 'recorder.js'), 'utf8')}\n;${STREAM} });</script>` : '');
 
 // The headers Pages would send, from the build's own _headers, but for the one that needs https.
@@ -35,7 +43,7 @@ export const serve = ({ host = '127.0.0.1', port, name, root, files, record, log
     if (!existsSync(f) || /[\\/]_headers$/.test(f)) { r.statusCode = 404; f = join(root, '404.html'); if (!existsSync(f)) { r.end('not here'); return; } }
     const type = TYPES[extname(f)] ?? 'application/octet-stream'; let body = readFileSync(f);
     for (const [k, v] of heads(path)) r.setHeader(k, v);
-    if (extname(f) === '.html') { body = String(body).replace('</head>', () => added(files, record) + '</head>').replace(/<footer\b/, (m) => inPlace(files) + m); r.setHeader('cache-control', 'no-store'); }
+    if (extname(f) === '.html') { body = inPlace(String(body).replace('</head>', () => added(files, record) + '</head>'), files); r.setHeader('cache-control', 'no-store'); }
     r.setHeader('content-type', type); r.end(q.method === 'HEAD' ? undefined : body);
   });
   s.on('error', no); s.listen(port, host, () => ok({ close: () => { s.close(); s.closeAllConnections(); } }));

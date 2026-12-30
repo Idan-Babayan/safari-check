@@ -1,11 +1,11 @@
 // For the live mode: the builds of main and dev made by the newest run that made them, brought to this machine once, and served, as they are or with a script of ours
-// added, which is how a fix is tried on a phone before it is on dev (FILES says which; a *.module.js goes where a component's script does).
+// added, which is how a fix is tried on a phone before it is on dev (FILES says which; a *.module.js takes a component's script's place, as serve.mjs says).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { serve } from './serve.mjs';
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', timeout: 300000, maxBuffer: 1e8 });
 export const PORTS = { dev: 4601, a: 4602, b: 4603, main: 4604, fix: 4605 };
-const FILES = { dev: [], main: [], a: ['proto-a.js'], b: ['proto-a.js', 'proto-b.js'], fix: ['fix.module.js'] };
+const FILES = { dev: [], main: [], a: ['proto-a.js'], b: ['proto-a.js', 'proto-b.js'], fix: ['fix.module.js', 'fix.css'] };
 const up = new Set();
 export const sites = async (P, names = ['dev', 'a', 'b', 'main']) => {
   const repo = process.env.GITHUB_REPOSITORY, out = {};
