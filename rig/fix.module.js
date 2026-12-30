@@ -74,11 +74,12 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     const pattern = document.querySelector(PATTERN)                              ;
     const made = pattern?.content.querySelector('dialog');
     if (!made) return;
-    const { offsetLeft, offsetTop, width: wide } = viewport;
-    made.style.transformOrigin = '0 0';
-    made.style.transform = magnified()
-      ? `translate(${offsetLeft}px, ${offsetTop}px) scale(${wide / root.clientWidth})`
-      : '';
+    const { offsetLeft, offsetTop, width: wide, height: high } = viewport;
+    const zoom = root.clientWidth / wide;
+    // The plugin's 100dvh is no measure here: on a magnified page Safari leaves it as it was when its bar moves.
+    Object.assign(made.style, magnified()
+      ? { height: `${high * zoom}px`, transform: `translate(${offsetLeft}px, ${offsetTop}px) scale(${1 / zoom})`, transformOrigin: '0 0' }
+      : { height: '', transform: '', transformOrigin: '' });
   }
   /** In that dialog the picture's size and its way home are worked out again. */
   function refit(opened                   , copy                  , from                  )       {
