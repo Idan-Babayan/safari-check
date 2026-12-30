@@ -36,11 +36,13 @@ export const lab = (P, OUT) => {
       await events('before aiming'); await P.fingers([[0, X, Y], [60, X, Y], [260, X + 60, Y], [340, X + 60, Y]]); await sleep(250); l = (await events('aiming')).filter((e) => e.e === 'touch down');
     }
     if (!l.length) throw new Error('the finger did not reach the page');
-    const [cx, cy] = l.at(-1).client.split(',').map(Number), now = await state(), [ox, oy] = now.vis.split(' at ')[1].split(',').map(Number);
+    const [cx, cy] = l.at(-1).client.split(',').map(Number), now = await state(), [ox, oy] = now.eye;
     zero = { high: real(now), lay: now.lay.split('x')[0], x: X - (cx - ox) * now.zoom, y: Y - (cy - oy) * now.zoom }; say(`${tag}the page's corner is at ${zero.x.toFixed(1)},${zero.y.toFixed(1)} on the screen (window ${now.win}, zoom ${now.zoom})`); return zero;
   };
-  const screenOf = async (x, y) => { const z = await corner(), s = await state(), [ox, oy] = s.vis.split(' at ')[1].split(',').map(Number); return [z.x + (x - ox) * s.zoom, z.y + (y - oy) * s.zoom]; };
+  const screenOf = async (x, y) => { const z = await corner(), s = await state(), [ox, oy] = s.eye; return [z.x + (x - ox) * s.zoom, z.y + (y - oy) * s.zoom]; };
   const box = (sel, i = 0) => P.js((q, k) => __rec.box(document.querySelectorAll(q)[k]), sel, i);
+  // In points of the screen, from the corner of what is on it.
+  const seen = (sel, i = 0) => P.js((q, k) => __rec.seen(document.querySelectorAll(q)[k]), sel, i);
   const tapAt = async (x, y) => { await P.fingers([[0, x, y], [70, x, y]]); };
   const tap = async (sel, i = 0) => { const b = await box(sel, i); if (!b) throw new Error('nothing there: ' + sel); const [x, y] = await screenOf(b.x + b.w / 2, b.y + b.h / 2); await tapAt(x, y); return [x, y]; };
   const doubleTap = async (x, y) => { await P.fingers([[[0, x, y], [50, x, y]], [[150, x, y], [200, x, y]]]); };
@@ -69,5 +71,5 @@ export const lab = (P, OUT) => {
   // The phone turned, and the page with it.
   const face = async (way) => { await P.turn(way); zero = null; await sleep(1500); const w = await P.js('return [innerWidth, innerHeight]'); if ((way === 'upright') !== (w[1] > w[0])) throw new Error(`the page did not turn ${way}: ${w}`); };
   const film = async (label) => { let f = null; try { f = await P.film(`${OUT}/${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.mp4`); } catch (e) { say('no film: ' + e.message.slice(0, 100)); } return { stop: async () => { try { if (f) await f.stop(); } catch (e) { say('the film: ' + e.message.slice(0, 100)); } } }; };
-  return { P, OUT, face, hand, bar, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
+  return { P, OUT, face, hand, bar, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, seen, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
 };

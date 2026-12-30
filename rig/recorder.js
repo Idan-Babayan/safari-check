@@ -6,13 +6,16 @@
   const d = document, vv = window.visualViewport, t0 = performance.now(), at = () => Math.round(performance.now() - t0);
   const r = (n, k = 1) => Math.round(n * 10 ** k) / 10 ** k;
   const OPEN = 'starlight-image-zoom-opened', GOING = 'starlight-image-zoom-transition';
+  // Which corner a place is counted from: on a magnified page Safari counts a rectangle and a touch from the corner of what is on the screen, Chrome from the layout's
+  // (webkit.org/b/257375). Counted on the whole page the two agree, so `eye` is where the corner of what is on the screen lies, as this browser counts.
+  const eye = () => [r(vv.pageLeft - scrollX, 2), r(vv.pageTop - scrollY, 2)];
   const state = () => {
     const h = d.documentElement, b = d.body, pane = d.getElementById('starlight__sidebar');
     return {
       pic: b.classList.contains(OPEN) ? 'open' : b.classList.contains(GOING) ? 'closing' : d.querySelector('.starlight-image-zoom-dialog') ? 'left over' : 'shut',
       menu: pane && pane.matches(':popover-open') ? 'open' : 'shut',
       // Safari's visualViewport.scale is late after a pinch, its width is not. `y` is where the page is scrolled to, `top` where the layout is, which a magnified page can leave.
-      zoom: r(h.clientWidth / vv.width, 2), y: r(vv.pageTop), x: r(vv.pageLeft), top: r(vv.pageTop - vv.offsetTop), win: `${innerWidth}x${innerHeight}`, lay: `${h.clientWidth}x${h.clientHeight}`, vis: `${r(vv.width)}x${r(vv.height)} at ${r(vv.offsetLeft)},${r(vv.offsetTop)}`,
+      zoom: r(h.clientWidth / vv.width, 2), y: r(vv.pageTop), x: r(vv.pageLeft), top: r(vv.pageTop - vv.offsetTop), win: `${innerWidth}x${innerHeight}`, lay: `${h.clientWidth}x${h.clientHeight}`, vis: `${r(vv.width)}x${r(vv.height)} at ${r(vv.offsetLeft)},${r(vv.offsetTop)}`, eye: eye(),
     };
   };
   let log = [], sink = null;
@@ -53,7 +56,11 @@
 
   // Where things are, for aiming at them and for judging them.
   const box = (n) => { if (!n) return null; const q = n.getBoundingClientRect(); return { x: r(q.x, 2), y: r(q.y, 2), w: r(q.width, 2), h: r(q.height, 2) }; };
-  window.__rec = { state, put, box, take: () => { const l = log; log = []; return l; }, stream: (f) => { sink = f; log.forEach(f); } };
+  // The same in points of the screen, from the corner of what is on it: what the reader sees, whatever the page's zoom.
+  const seen = (n) => { if (!n) return null; const q = n.getBoundingClientRect(), [x, y] = eye(), k = d.documentElement.clientWidth / vv.width; return { x: r((q.x - x) * k), y: r((q.y - y) * k), w: r(q.width * k), h: r(q.height * k) }; };
+  // A place where an element is really on top, in the browser's own count: a magnified bar covers much of a page.
+  const bare = (n) => { const [x, y] = eye(), l = []; for (let j = 1; j < 32; j++) for (let i = 1; i < 16; i++) { const p = [x + (vv.width * i) / 16, y + (vv.height * j) / 32]; if (d.elementFromPoint(...p) === n) l.push(p); } return l[l.length >> 1] ?? null; };
+  window.__rec = { state, put, box, seen, bare, take: () => { const l = log; log = []; return l; }, stream: (f) => { sink = f; log.forEach(f); } };
   put('recorder on', { ua: navigator.userAgent, dpr: devicePixelRatio, hoverNone: matchMedia('(hover: none)').matches, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches });
   return 'on';
 })()
