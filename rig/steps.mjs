@@ -50,6 +50,11 @@ export const lab = (P, OUT) => {
   const box = (sel, i = 0) => P.js((q, k) => __rec.box(document.querySelectorAll(q)[k]), sel, i);
   // In points of the screen, from the corner of what is on it.
   const seen = (sel, i = 0) => P.js((q, k) => __rec.seen(document.querySelectorAll(q)[k]), sel, i);
+  // Chrome for Android tells a page only with its next frame where a finger has moved it, and a slow phone can take seconds over that one. Asked for a frame, it has told. (Safari
+  // tells at once, and its script answers before a promise does.)
+  const told = async () => { if (P.back) await P.js(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => r(1), 50))))); };
+  // Until the open picture has stopped flying, to the screen or home: a slow phone still carries it when a fast one has long put it down.
+  const landed = async () => { for (let i = 0; i < 40 && (await P.js(() => { const n = document.querySelector('.starlight-image-zoom-image'); return Boolean(n) && n.getAnimations().some((a) => a.playState === 'running'); })); i++) await sleep(250); await told(); };
   const tapAt = async (x, y) => { await P.fingers([[0, x, y], [70, x, y]]); };
   const tap = async (sel, i = 0) => { const b = await box(sel, i); if (!b) throw new Error('nothing there: ' + sel); const [x, y] = await screenOf(b.x + b.w / 2, b.y + b.h / 2); await tapAt(x, y); return [x, y]; };
   const doubleTap = async (x, y) => { await P.fingers([[[0, x, y], [50, x, y]], [[150, x, y], [200, x, y]]]); };
@@ -78,5 +83,5 @@ export const lab = (P, OUT) => {
   // The phone turned, and the page with it.
   const face = async (way) => { await P.turn(way); zero = null; await sleep(1500); const w = await P.js('return [innerWidth, innerHeight]'); if ((way === 'upright') !== (w[1] > w[0])) throw new Error(`the page did not turn ${way}: ${w}`); };
   const film = async (label) => { let f = null; try { f = await P.film(`${OUT}/${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.mp4`); } catch (e) { say('no film: ' + e.message.slice(0, 100)); } return { stop: async () => { try { if (f) await f.stop(); } catch (e) { say('the film: ' + e.message.slice(0, 100)); } } }; };
-  return { P, OUT, face, hand, bar, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, seen, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
+  return { P, OUT, face, hand, bar, say, state, short, verdict, events, shot, step, visit, corner, screenOf, box, seen, told, landed, tap, tapAt, doubleTap, drag, pinch, bring, film, forget: () => { zero = null; }, tagged: (t) => { tag = t; }, score: () => ({ good, bad }) };
 };
