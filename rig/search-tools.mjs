@@ -3,7 +3,7 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { lab, sleep } from './steps.mjs';
 
-export const OPEN = 'site-search button[data-open-modal]', FIELD = 'site-search dialog input', CLEAR = '.pagefind-ui__search-clear', RESULT = '.pagefind-ui__result-link';
+export const OPEN = 'site-search button[data-open-modal]', FIELD = 'site-search dialog input', CANCEL = 'site-search button[data-close-modal]', CLEAR = '.pagefind-ui__search-clear', RESULT = '.pagefind-ui__result-link';
 const PROBE = readFileSync('rig/search.js', 'utf8'), round = (n) => Math.round(n * 10) / 10;
 
 export const tools = (P, OUT) => {
@@ -57,8 +57,11 @@ export const tools = (P, OUT) => {
     const b = P.back ? null : await P.seen('Done'); let how = 'Back'; if (P.back) await P.back(); else if (b) { how = 'the tick'; await L.tapAt(b.x + b.width / 2, b.y + b.height / 2); } else { how = 'a tap under the field'; const f = (await read()).field; await tapAt(f[0] + f[2] / 2, f[1] + f[3] + 14); }
     const k = await waitKeys(false, 8000), s = await rest(); await take('put away'); const w = await words(); say(`       put away with ${how}: keyboard ${Boolean(k)}, open ${s.open}, focused ${w.focused}, page ${s.pageTop}`); return { gone: !k, s };
   };
-  // Cancel, tapped where the phone itself sees it, or shut by script where no finger can reach it.
-  const cancel = async () => { const c = await P.seen('Cancel').catch(() => null), reach = Boolean(c && c.y > 20); if (reach) await L.tapAt(c.x + c.width / 2, c.y + c.height / 2); else await P.js(() => document.querySelector('site-search dialog').close()); await waitKeys(false); const s = await rest(); await take('cancel'); return { ...s, reach }; };
+  // Cancel, tapped where the page counts it, so a finger proves the count. Where that is off the screen, or nothing answers, the search is shut by script and `reach` says so.
+  const cancel = async () => {
+    const b = await L.box(CANCEL), y = b ? corner.y + b.y + b.h / 2 - (await read()).corner : -1; if (y > 4) { await L.tapAt(corner.x + b.x + b.w / 2, y); await sleep(700); } const reach = y > 4 && !(await read()).open;
+    if (!reach) await P.js(() => document.querySelector('site-search dialog').close()); await waitKeys(false); const s = await rest(); await take('cancel'); return { ...s, reach };
+  };
   return { L, tapAt, tap, letter, again, words, read, take, rest, place, line, story, ready, pinched, waitKeys, strayed, native, open, came, away, cancel, corner: () => corner };
 };
 export { sleep };
