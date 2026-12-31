@@ -98,7 +98,7 @@ export const back = null;
 export const keyboard = async () => { const [id] = await find('predicate string', "type == 'XCUIElementTypeKeyboard'").catch(() => []); if (!id) return null; const r = await rect(id).catch(() => null); return r && r.height > 100 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; };
 // Words typed with a finger on the keyboard of the screen. The agent has a way of its own to type, but the phone takes that for a hardware keyboard and puts the bar with the tick away.
 export const type = async (text) => {
-  const keys = new Map(); for (const m of (await source()).matchAll(/\bKey, 0x[0-9a-f]+, \{\{([\d.-]+), ([\d.-]+)\}, \{([\d.]+), ([\d.]+)\}\}.*? label: '(.)'/g)) { const [x, y, w, h] = m.slice(1, 5).map(Number); if (w) keys.set(m[5], [x + w / 2, y + h / 2]); }
+  const keys = new Map(); for (const m of (await source()).matchAll(/\bKey, 0x[0-9a-f]+, \{\{([\d.-]+), ([\d.-]+)\}, \{([\d.]+), ([\d.]+)\}\}.*? label: '(.|space)'/g)) { const [x, y, w, h] = m.slice(1, 5).map(Number); if (w) keys.set(m[5].replace('space', ' '), [x + w / 2, y + h / 2]); }
   const lost = [...text].filter((c) => !keys.has(c)); if (lost.length) throw new Error(`no key on the screen for ${lost.join('')}: there are ${[...keys.keys()].join('')}`);
   await fingers([...text].map((c, i) => { const [x, y] = keys.get(c); return [[i * 190, x, y], [i * 190 + 60, x, y]]; }));
 };
