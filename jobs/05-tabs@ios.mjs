@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import P from '../rig/phone.mjs';
 import { tabs } from '../rig/settings.mjs';
 import { tools, sleep } from '../rig/search-tools.mjs';
-const OUT = process.env.OUT; await P.start(); const T = tools(P, OUT), { L } = T, { say } = L, PAGE = 'https://dev.idanlab.pages.dev/hackthebox/easy/busqueda/', sums = []; let kept = false;
+process.env.CALM ??= '45'; const OUT = process.env.OUT; await P.start(); const T = tools(P, OUT), { L } = T, { say } = L, PAGE = 'https://dev.idanlab.pages.dev/hackthebox/easy/busqueda/', sums = []; let kept = false;
 for (const layout of ['Top', 'Bottom', 'Compact']) {
   try { await tabs(layout, say, OUT); } catch (e) { say(`BROKE ${layout}: ${e.message.slice(0, 300)}`); continue; }
   for (const [bar, y] of [['large', 0], ['large', 400], ['large', 1500], ['small', 400], ['small', 1500]]) try {
