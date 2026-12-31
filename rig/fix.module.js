@@ -39,6 +39,8 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
   let late = false;
   /** Whether the last click was made by a key. */
   let byKey = false;
+  /** Where the dialog was last put, as a transform: none on a page at its own size. */
+  let laid = '';
   /** How many times the reader has magnified the page. (Safari's visualViewport.scale is late after a pinch, its
       width is not.) */
   function magnified()         {
@@ -70,21 +72,22 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
   function within(value        , limit        )         {
     return Math.max(-limit, Math.min(limit, value));
   }
-  /** Puts the dialog the plugin is about to make over the part of a magnified page that is on the screen, as
-      large as the screen. (The plugin's own 100dvh does not follow Safari's bar on such a page.) */
-  function place()       {
-    const pattern = document.querySelector(PATTERN)                              ;
-    const made = pattern?.content.querySelector('dialog');
-    if (!made) return;
-    made.removeAttribute('style');
+  /** The transform that puts a dialog over the part of a magnified page that is on the screen, at the page's own
+      size. None on a page at its own size. */
+  function place()         {
     const times = magnified();
-    if (times < MAGNIFIED) return;
-    made.style.height = `${viewport.height * times}px`;
-    made.style.transformOrigin = '0 0';
-    made.style.transform = `translate(${viewport.offsetLeft}px, ${viewport.offsetTop}px) scale(${1 / times})`;
+    if (times < MAGNIFIED) return '';
+    return `translate(${viewport.offsetLeft}px, ${viewport.offsetTop}px) scale(${1 / times})`;
   }
-  /** In a dialog that was put there: the picture's size and its way home, worked out again, and the picture sent
-      off from its place in the page. */
+  /** Puts a dialog there, as large as the screen. (The plugin's own 100dvh does not follow Safari's bar on a
+      magnified page.) */
+  function lay(over                   )       {
+    laid = place();
+    over.style.transform = laid;
+    over.style.transformOrigin = laid && '0 0';
+    over.style.height = laid && `${viewport.height * magnified()}px`;
+  }
+  /** In a dialog that was put there: the picture's size and its way home, worked out again. */
   function refit(shown                   , copy                  , from                  )       {
     const { left, top, ratio } = bearings();
     const [across, down] = [shown.offsetWidth, shown.offsetHeight];
@@ -102,10 +105,13 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     copy.dataset.zoomTransform = way;
     Object.assign(copy.style, {
       width: `${w}px`, height: `${h}px`, left: `${(across - w) / 2}px`, top: `${(down - h) / 2}px`,
-      transition: 'none', transform: way,
     });
-    copy.getBoundingClientRect();
-    Object.assign(copy.style, { transition: '', transform: '' });
+  }
+  /** The browser told the page of another place while a picture is open. */
+  function follow()       {
+    if (dialog === null || picture === null || source === null || place() === laid) return;
+    lay(dialog);
+    refit(dialog, picture, source);
   }
   function onStart(event            )       {
     was = null;
@@ -185,11 +191,15 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     source = document.querySelector(SOURCE)                    ;
     width = root.clientWidth;
     height = root.clientHeight;
-    dialog.style.touchAction = 'none';
-    // The page is magnified: place() has put the dialog over the part on the screen.
-    if (dialog.style.transform !== '') {
+    // Only Safari on an iPhone or an iPad knows this property.
+    if (CSS.supports('-webkit-touch-callout', 'none')) dialog.style.touchAction = 'none';
+    // The page is magnified, and the dialog lies over the part on the screen: the picture sets off from there.
+    if (laid !== '') {
       root.style.scrollPaddingTop = '0';
       refit(dialog, picture, source);
+      Object.assign(picture.style, { transition: 'none', transform: picture.dataset.zoomTransform });
+      picture.getBoundingClientRect();
+      Object.assign(picture.style, { transition: '', transform: '' });
     }
     dialog.addEventListener('touchstart', onStart, { passive: false });
     dialog.addEventListener('touchmove', onMove, { passive: false });
@@ -243,10 +253,14 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     if (bars) event.stopImmediatePropagation();
     else resized = true;
   }, true);
+  viewport.addEventListener('scroll', follow);
+  viewport.addEventListener('resize', follow);
   // The click that opens a picture is one of these, heard before the plugin hears it. A key's has no detail.
   window.addEventListener('click', (event) => {
     byKey = event.detail === 0;
-    if (dialog === null) place();
+    const pattern = document.querySelector(PATTERN)                              ;
+    const made = pattern?.content.querySelector('dialog');
+    if (made && dialog === null) lay(made);
   }, true);
   // The plugin opens and shuts its picture by a class on <body>.
   new MutationObserver(() => {
