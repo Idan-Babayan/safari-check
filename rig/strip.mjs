@@ -6,14 +6,16 @@ import { lab, sleep } from './steps.mjs';
 import { serve } from './serve.mjs';
 import { sites } from './sites.mjs';
 
-// The builds: dev as it is, and with the files in rig/edge laid over it, which are the change as a build makes it. Each has a port of its own, so an origin of its own.
+// The builds: dev as it is, and with the files in rig/edge or rig/foot laid over it, which are the change as a build makes it, without the foot of the screen and with it.
+export const roots = async (P, names) => {
+  await sites(P, ['dev']);
+  for (const n of names) if (n !== 'dev' && !existsSync(`sites/${n}/index.html`)) { if (!existsSync(`rig/${n}`)) throw new Error(`no rig/${n}`); cpSync('sites/dev', `sites/${n}`, { recursive: true }); cpSync(`rig/${n}`, `sites/${n}`, { recursive: true }); }
+  return Object.fromEntries(names.map((n) => [n, `sites/${n}`]));
+};
+// Each on a port of its own, so an origin of its own.
 export const builds = async (P, names) => {
-  const out = await sites(P, ['dev']);
-  for (const [n, port] of [['edge', 4611], ['foot', 4612]]) if (names.includes(n)) {
-    if (!existsSync(`rig/${n}`)) throw new Error(`no rig/${n}`);
-    cpSync('sites/dev', `sites/${n}`, { recursive: true }); cpSync(`rig/${n}`, `sites/${n}`, { recursive: true });
-    await serve({ port, name: n, root: `sites/${n}` }); if (P.adb) P.adb('reverse', `tcp:${port}`, `tcp:${port}`); out[n] = `http://localhost:${port}`; console.log(`${n}: at ${out[n]}`);
-  }
+  const at = await roots(P, names), out = {};
+  for (const n of names) { const port = { dev: 4610, edge: 4611, foot: 4612 }[n]; await serve({ port, name: n, root: at[n] }); if (P.adb) P.adb('reverse', `tcp:${port}`, `tcp:${port}`); out[n] = `http://localhost:${port}`; console.log(`${n}: at ${out[n]}`); }
   return out;
 };
 export const PAGES = { home: '/', about: '/about/', writeup: '/hackthebox/easy/busqueda/' };
