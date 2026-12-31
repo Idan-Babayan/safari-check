@@ -13,7 +13,7 @@ export const looks = () => {
   const root = document.documentElement, d = document.querySelector('.starlight-image-zoom-dialog'), b = d && d.querySelector('button'), was = root.dataset.theme, p = document.createElement('i'), arrows = {};
   p.style.color = 'var(--tp-hud-ink)'; document.body.append(p);
   for (const t of ['dark', 'light']) { root.dataset.theme = t; const ink = getComputedStyle(p).color; arrows[t] = [document.querySelector('starlight-image-zoom-zoomable button'), b].map((n) => (n ? getComputedStyle(n).color : 'none')).map((c) => (c === ink ? 'ink' : c)).join(' '); }
-  root.dataset.theme = was; p.remove(); return { ring: Boolean(b) && b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none', caption: Boolean(d && d.querySelector('figcaption')), arrows };
+  root.dataset.theme = was; p.remove(); return { ring: Boolean(b) && b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none', caption: Boolean(d && d.querySelector('figcaption')), arrows, claims: d ? getComputedStyle(d).touchAction : '' };
 };
 
 // How far the picture strayed from under the fingers, in points: the spot of it that was between them at the start of the gesture, against where they are now.
@@ -40,6 +40,8 @@ export const openPicture = async (P, OUT, url, tag, { ways = ['upright'], ends =
       const opened = await L.step('tapped the picture', () => L.tap(IMG)); if (!verdict(opened.pic === 'open', 'a tap opens the picture')) continue;
       const pic = () => L.box('.starlight-image-zoom-image'), fit = await pic(), button0 = await L.box(CLOSE), [ww, wh] = opened.win.split('x').map(Number), l = await P.js(looks); await P.js('return __follow.take()');
       verdict(!l.ring, 'its button wears no ring after a tap'); verdict(l.arrows.dark === 'ink ink' && l.arrows.light === 'ink ink', `the arrows in both buttons wear the site's ink, in both themes (${JSON.stringify(l.arrows)})`); verdict(!l.caption, 'there is no caption');
+      // Safari needs both ways of claiming a touch, and the second makes Chrome for Android deaf to the gesture after a tap.
+      verdict((l.claims === 'none') === !P.back, `touch-action: none is on ${P.back ? 'an iPhone alone' : 'as well'} (${l.claims})`);
       // Two fingers, off the picture's middle, so that a picture that grew about its own middle would slide away from under them.
       const [x, y] = await L.screenOf(fit.x + fit.w * 0.36, fit.y + fit.h * 0.42), r = Math.min(wh, ww) < 420 && way !== 'upright' ? 0.8 : 1;
       let s = await L.step('pinched open', () => L.pinch(x, y, 90 * r, 230 * r, { angle: way === 'upright' ? 90 : 0, hold: 200 })); let j = judge(await P.js('return __follow.take()'), fit.w); say(`       ${JSON.stringify(j)}`);
