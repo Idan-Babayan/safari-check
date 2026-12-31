@@ -15,7 +15,7 @@ export const roots = async (P, names) => {
 // Each on a port of its own, so an origin of its own.
 export const builds = async (P, names) => {
   const at = await roots(P, names), out = {};
-  for (const n of names) { const port = { dev: 4610, edge: 4611, foot: 4612 }[n]; await serve({ port, name: n, root: at[n] }); if (P.adb) P.adb('reverse', `tcp:${port}`, `tcp:${port}`); out[n] = `http://localhost:${port}`; console.log(`${n}: at ${out[n]}`); }
+  for (const n of names) { const port = { dev: 4610, edge: 4611, foot: 4612, grain: 4613 }[n]; await serve({ port, name: n, root: at[n] }); if (P.adb) P.adb('reverse', `tcp:${port}`, `tcp:${port}`); out[n] = `http://localhost:${port}`; console.log(`${n}: at ${out[n]}`); }
   return out;
 };
 // The one that is meant to ship.
