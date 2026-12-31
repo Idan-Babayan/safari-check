@@ -34,7 +34,7 @@ export const start = async (say = console.log) => {
     platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': info.id, 'appium:platformVersion': info.ios, 'appium:deviceName': info.kind,
     'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': `${process.cwd()}/wda/WebDriverAgentRunner-Runner.app`, 'appium:noReset': true, 'appium:newCommandTimeout': 0,
     'appium:wdaLaunchTimeout': 900000, 'appium:wdaConnectionTimeout': 900000, 'appium:simulatorStartupTimeout': 900000, 'appium:webviewConnectTimeout': 120000, 'appium:webviewConnectRetries': 30,
-    'appium:waitForIdleTimeout': 0, 'appium:reduceMotion': false, 'appium:isHeadless': false, 'appium:simulatorTracePointer': true, 'appium:safariInitialUrl': process.env.FIRST ?? 'https://dev.idanlab.pages.dev/favicon.svg', 'appium:connectHardwareKeyboard': true,
+    'appium:waitForIdleTimeout': 0, 'appium:reduceMotion': false, 'appium:isHeadless': false, 'appium:simulatorTracePointer': true, 'appium:safariInitialUrl': process.env.FIRST ?? 'https://dev.idanlab.pages.dev/favicon.svg', 'appium:connectHardwareKeyboard': false,
   };
   const t = Date.now(), v = await call(APPIUM, 'POST', '/session', { capabilities: { alwaysMatch: caps, firstMatch: [{}] } }, 1500000);
   session = v.sessionId; writeFileSync(KEEP, JSON.stringify({ id: session }));
@@ -82,6 +82,14 @@ export const key = async (name) => {
   execFileSync('osascript', ['-e', 'tell application "Simulator" to activate', '-e', 'delay 1', '-e', `tell application "System Events" to key code ${code}`], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] });
 };
 export const back = null;
+// The keyboard on the screen: where it is, in points, or null when none shows. A session that took the Mac's keyboard for the phone's would never show one.
+export const keyboard = async () => { const [id] = await find('predicate string', "type == 'XCUIElementTypeKeyboard'").catch(() => []); if (!id) return null; const r = await rect(id); return r.height > 100 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; };
+export const type = async (text) => { await onPhone('POST', '/wda/keys', { value: [...text], frequency: 12 }); };
+// Out of Safari to the home screen, and back into it.
+export const leave = async () => { await onPhone('POST', '/wda/homescreen', {}); };
+export const comeBack = async () => { await onPhone('POST', '/wda/apps/activate', { bundleId: 'com.apple.mobilesafari' }); };
+// Where the phone itself sees the page's text field.
+export const fieldOnScreen = async () => { const out = []; for (const id of (await find('predicate string', "type IN {'XCUIElementTypeTextField', 'XCUIElementTypeSearchField'}")).slice(0, 4)) { const r = await rect(id); out.push([r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10).join(' ')); } return out; };
 export const source = () => onPhone('GET', '/source?format=description', undefined, 600000);
 export const find = async (using, value) => { const v = await onPhone('POST', '/elements', { using, value }, 300000); return v.map((e) => e.ELEMENT ?? Object.values(e)[0]); };
 export const rect = (id) => onPhone('GET', `/element/${id}/rect`);

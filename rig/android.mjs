@@ -102,6 +102,11 @@ export const turn = async (way) => {
 export const facing = async () => adb('shell', 'settings', 'get', 'system', 'user_rotation').trim();
 export const key = async (name) => { adb('shell', 'input', 'keyevent', { Escape: '111' }[name]); };
 export const back = async (times = 1) => { adb('shell', 'input', 'keyevent', ...Array(times).fill('4')); };
+// Whether the keyboard is on the screen. The emulator has a hardware one, so Android is told to show its own all the same (boot-android.sh).
+export const keyboard = async () => (/mInputShown=true/.test(adb('shell', 'dumpsys', 'input_method')) ? { shown: true } : null);
+export const type = async (text) => { adb('shell', 'input', 'text', text.replace(/ /g, '%s')); };
+export const leave = async () => { adb('shell', 'input', 'keyevent', '3'); };
+export const comeBack = async () => { adb('shell', 'monkey', '-p', 'com.android.chrome', '-c', 'android.intent.category.LAUNCHER', '1'); };
 export const find = async (using, value) => (await appium('POST', '/elements', { using, value })).map((e) => Object.values(e)[0]);
 export const rect = async (id) => { const r = await appium('GET', `/element/${id}/rect`); return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v / density])); };
 export const source = () => appium('GET', '/source');

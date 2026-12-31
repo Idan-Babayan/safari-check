@@ -30,6 +30,7 @@ $A shell settings put system user_rotation 0
 $A shell settings put global stay_on_while_plugged_in 7
 $A shell settings put secure immersive_mode_confirmations confirmed
 $A shell settings put system show_touches 1
+$A shell settings put secure show_ime_with_hard_keyboard 1
 $A shell svc power stayon true
 $A shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
 $A shell am set-debug-app --persistent com.android.chrome
