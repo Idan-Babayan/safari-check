@@ -16,7 +16,12 @@ const FOOT = () => {
 
 export const menu = async (P, OUT, url, { ways = ['upright', 'left', 'right'], bars = ['large', 'small'], turns = true, film = true, github = true, label = '' } = {}) => {
   const L = lab(P, OUT), { say, verdict } = L;
-  const openMenu = async (how) => { const s = await L.step(how, () => L.tap(BUTTON), { settle: 1000, photo: false }); return s.menu === 'open'; };
+  // Chrome for Android drops the click of a tap that comes within about a second of a slide, on a bare page too, and a tip of its own can take a tap. So a tap that brought
+  // the page no click is made once more. One that brought a click and no menu is the site's.
+  const openMenu = async (how) => {
+    let s = await L.step(how, () => L.tap(BUTTON), { settle: 1000, photo: false }); if (!P.back || s.menu === 'open' || s.events.some((e) => e.e === 'click')) return s.menu === 'open';
+    say('       no click came: tapped again'); await L.shot('no click came'); await sleep(1500); s = await L.step(`${how} again`, () => L.tap(BUTTON), { settle: 1000, photo: false }); return s.menu === 'open';
+  };
   const toEnd = async () => { for (let k = 0; k < 24; k++) { const f = await P.js(FOOT); if (f.end <= 1) return f; const z = await L.corner(), [w, h] = f.window, d = Math.min(h * 0.55, f.end + 60); await L.drag(z.x + w * 0.6, z.y + h * 0.5 + d / 2, z.x + w * 0.6, z.y + h * 0.5 - d / 2, 260, 120); await sleep(900); } return P.js(FOOT); };
   for (const way of ways) for (const bar of bars) {
     L.tagged(`${label}${way}, bar ${bar}: `); let f = null;
