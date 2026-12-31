@@ -17,7 +17,7 @@ export const search = async (P, OUT, url, { ways = ['upright', 'left', 'right'],
   // From every kind of place, with the browser's bar large and small, in both themes. The first of each way up is the measure for the rest.
   for (const way of ways) for (const [y, bar, theme] of way === 'upright' ? [[0, 'large', 'dark'], [400, 'large', 'light'], [1500, 'large', 'dark'], [400, 'small', 'dark'], [1500, 'small', 'light'], ['end', 'small', 'dark']] : [[0, 'large', 'dark'], [1500, 'small', 'light']]) {
     CASES[`${way}, from ${y}, bar ${bar}, ${theme}`] = async () => {
-      await L.face(way); const start = await T.ready(url, { y, bar, theme }), o = await T.open(); if (y === 0) home[way] = o.at?.inPage;
+      await L.face(way); const start = await T.ready(url, { y, bar, theme }), o = await T.open(); if (y === 0) home[way] = o.at?.inPage; if (y === 0 && way === 'upright') Object.assign(home, { corner: T.corner().y, large: start.large });
       say(`       ${T.line(o.s)}`); placed(o, way); still(o, 'as the search opened'); const after = await T.cancel(); verdict(after.reach && !after.open && near(after.scrollY, start.scrollY, 1), `Cancel is in reach, shuts it, and the page is where it was (scrollY ${start.scrollY}, then ${after.scrollY})`);
     };
   }
@@ -54,13 +54,17 @@ export const search = async (P, OUT, url, { ways = ['upright', 'left', 'right'],
     says = `Safari left and opened again with the search open: the keyboard ${keys ? 'comes back by itself' : 'stays away'}, the page moved ${Math.round((s.pageTop - o.s.pageTop) * 10) / 10} px (at most ${T.strayed(l, o.s)}), the field at ${T.place(s)?.inPage} for ${home.upright}, ${n ? Math.round(n.y) : 'nowhere'} on the screen`.replaceAll('Safari', P.back ? 'Chrome' : 'Safari'); say(`       ${says}`); await T.cancel();
   };
 
-  // A new phone's Safari has its tabs in the Compact layout, which every case above has seen. The other two are chosen in the Settings app, as a reader would, and the first is put back.
+  // A new phone's Safari has its tabs in the Compact layout, which every case above has seen. The other two are chosen in the Settings app, as a reader would, and the first is put back. The page proves
+  // each: with the address at the top its corner lies lower, and with a bar of tabs at the bottom less of it shows. A layout that could not be chosen fails, or a run would pass without it.
   if (!P.back) CASES["Safari's other tab layouts"] = async () => {
     const { tabs } = await import('./settings.mjs'); await L.face('upright');
-    for (const layout of ['Top', 'Bottom', 'Compact']) {
-      try { await tabs(layout, say, OUT); } catch (e) { await P.awake(say); if (layout !== 'Compact') { says += `. The ${layout} tab layout was not asked: ${e.message.slice(0, 80)}`; say(`       ${layout} was not asked: ${e.message.slice(0, 200)}`); } continue; }
-      if (layout === 'Compact') break; const start = await T.ready(url, { y: 1500, bar: 'small' }), o = await T.open(`open, ${layout}`); say(`       ${layout}: the page's corner is at ${T.corner().y.toFixed(0)}, ${T.line(o.s)}`);
-      placed(o, 'upright'); still(o, `with the tabs at ${layout}`); const after = await T.cancel(); verdict(after.reach && near(after.scrollY, start.scrollY, 1), `Cancel answers there, and the page is where it was (scrollY ${start.scrollY}, then ${after.scrollY})`);
+    for (const [layout, bars] of [['Top', ['large', 'small']], ['Bottom', ['small']], ['Compact', []]]) {
+      try { await tabs(layout, say, OUT); } catch (e) { say(`BROKE ${layout}: ${e.message.slice(0, 400)}`); verdict(false, `the tab layout ${layout} can be chosen in Safari's settings`); await P.awake(say); continue; }
+      for (const bar of bars) {
+        const start = await T.ready(url, { y: 1500, bar }), y = T.corner().y, o = await T.open(`open, ${layout}, bar ${bar}`); say(`       ${layout}, bar ${bar}: ${T.line(o.s)}`);
+        verdict(layout === 'Top' ? y > home.corner + 20 : near(y, home.corner, 2) && start.large < home.large - 20, `Safari has its tabs at ${layout} (the page's corner at ${Math.round(y)}, ${start.large} high under the large bar; Compact has ${Math.round(home.corner)} and ${home.large})`);
+        placed(o, 'upright'); still(o, `with the tabs at ${layout}, bar ${bar}`); const after = await T.cancel(); verdict(after.reach && near(after.scrollY, start.scrollY, 1), `Cancel answers there, and the page is where it was (scrollY ${start.scrollY}, then ${after.scrollY})`);
+      }
     }
   };
 
