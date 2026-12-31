@@ -18,7 +18,7 @@ The fingers are put on the glass by the phone's own system, so the browser and i
    | Input | Says | Default |
    | --- | --- | --- |
    | `phones` | which phones | `["android","ios26","ios27"]` |
-   | `parts` | which tests | `menu picture press` |
+   | `parts` | which tests | `menu picture press search` |
    | `site` | which site | `https://dev.idanlab.pages.dev` |
 
 3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step. `bash tools/summary.sh` prints the same summary in a terminal, with every failure.
@@ -34,6 +34,11 @@ Android takes about 20 minutes, and an iPhone 33 to 40, over a third of that wai
   - A press of one second on its button shuts it too, a swipe begun while it shuts is left to the browser, and Android's Back twice shuts it, each with the page still alive afterwards. How far an iPhone scrolls for that swipe is only reported, and so is a simulator whose second finger comes too late to begin one.
   - Opened from a page that was pinched first, it lies over the part on the screen, it and its button as large and in the same place as on a page at its own size. The fingers move it alone, and the page then has the zoom and the place it had, whichever way the picture was shut. After a turn the writeup shows it again. One tap comes before the browser has told the page where a finger left it, which a slow phone's Chrome can take seconds over.
 - `press`: on Android, a long press on a picture in the writeup still brings the browser's own menu. What it brings on an open picture is only reported. The iPhone simulator shows that menu for a link and for no picture, on any page, so it is not asked.
+- `search`: the search opened from the top of a writeup, a little way down, far down and at its end, upright and sideways both ways round, with the browser's bar large and small, in both themes.
+  - The on-screen keyboard has to stand, or the test says nothing. The field then lies where it lies when the search is opened from the top, by the page's count and by the phone's own, and the page behind has not moved in any frame, nor after Cancel. An iPhone scrolls a page to centre every field that takes the focus above its keyboard, unless the page asks it not to.
+  - The keyboard is put away and the field tapped again, empty and inside a word. The field stays, and the caret comes down in the word that was tapped.
+  - Typing, scrolling the results, the clear button, following a result and opening twice in a row work. On a page that was pinched first the browser still brings the field into view.
+  - What happens when the browser is left with the search open and opened again is only reported.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 
 ## When a run is red
@@ -44,7 +49,7 @@ Android takes about 20 minutes, and an iPhone 33 to 40, over a third of that wai
 
 ## Quick rounds
 
-`live.yml` keeps booted phones for as long as `minutes` says, and runs every script pushed to `jobs/` once, so a fix can be tried in minutes. A script named `x@ios.mjs` runs on iPhones alone, `x@android.mjs` on Android. What it prints and photographs comes back on the branch `out-<phone>-<run>`, which `bash tools/pull.sh <phone>` brings here, and a file called `jobs/STOP` ends the run. Those branches hold films and grow large, so delete them once they are read. `rig/sites.mjs` serves a build of the site there with a script of ours put in, for a fix that is not on `dev`. One that opens with `// in place of: some words` takes the place of the page's own script that holds those words, so the old one and the fix never run at once.
+`live.yml` keeps booted phones for as long as `minutes` says, and runs every script pushed to `jobs/` once, so a fix can be tried in minutes. A script named `x@ios.mjs` runs on iPhones alone, `x@android.mjs` on Android. What it prints and photographs comes back on the branch `out-<phone>-<run>`, which `bash tools/pull.sh <phone>` brings here, and a file called `jobs/STOP` ends the run. Those branches hold films and grow large, so delete them once they are read. `rig/sites.mjs` serves a build of the site there with a script of ours put in, for a fix that is not on `dev`. One that opens with `// in place of: some words` takes the place of the page's own script that holds those words, so the old one and the fix never run at once. One that opens with `// in the head` goes to the head's end, where a build puts the small script of a component that the site's `Head.astro` renders.
 
 ## What it cannot do
 
