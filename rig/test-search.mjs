@@ -43,7 +43,7 @@ export const search = async (P, OUT, url, { ways = ['upright', 'left', 'right'],
   };
 
   CASES['on a pinched page'] = async () => {
-    await L.face('upright'); const s = await T.pinched(url, { y: 1500 }); if (!verdict(s.zoom > 1.5, `the page is magnified, ${s.zoom} times`)) return; const o = await T.open(), n = await L.state(), f = await L.seen('site-search dialog input'), w = Number(n.vis.split('x')[0]) * n.zoom;
+    await L.face('upright'); const s = await T.pinched(url, { y: 0 }); if (!verdict(s.zoom > 1.5, `the page is magnified, ${s.zoom} times`)) return; const o = await T.open(), n = await L.state(), f = await L.seen('site-search dialog input'), w = Number(n.vis.split('x')[0]) * n.zoom;
     // Safari goes back to the page's own size for it. Chrome keeps the zoom, and shows the field from its beginning, where the words will be.
     verdict(Boolean(o.keys) && f && f.x >= -2 && f.x < w * 0.25 && f.y >= -2, `the field's beginning is on the screen (${f && `${f.x},${f.y}`} of ${Math.round(w)}, the page ${n.zoom} times)`); await T.cancel();
   };
@@ -51,6 +51,16 @@ export const search = async (P, OUT, url, { ways = ['upright', 'left', 'right'],
   CASES['Safari left and opened again'] = async () => {
     await L.face('upright'); await T.ready(url, { y: 1500, bar: 'small' }); const o = await T.open('open', { photo: false }); await P.leave(); await sleep(4000); await P.comeBack(); await sleep(3000); const keys = await T.waitKeys(true, 9000), s = await T.rest(), l = await T.take('back again'), n = await T.native(); await L.shot('back again'); T.story(l);
     says = `Safari left and opened again with the search open: the keyboard ${keys ? 'comes back by itself' : 'stays away'}, the page moved ${Math.round((s.pageTop - o.s.pageTop) * 10) / 10} px (at most ${T.strayed(l, o.s)}), the field at ${T.place(s)?.inPage} for ${home.upright}, ${n ? Math.round(n.y) : 'nowhere'} on the screen`.replaceAll('Safari', P.back ? 'Chrome' : 'Safari'); say(`       ${says}`); await T.cancel();
+  };
+
+  // A new phone's Safari has its tabs in the Compact layout, which every case above has seen. The other two are chosen in the Settings app, as a reader would, and the first is put back.
+  if (!P.back) CASES["Safari's other tab layouts"] = async () => {
+    const { tabs } = await import('./settings.mjs'); await L.face('upright');
+    for (const layout of ['Top', 'Bottom', 'Compact']) {
+      try { await tabs(layout, say, OUT); } catch (e) { await P.awake(say); if (layout !== 'Compact') { says += `. The ${layout} tab layout was not asked: ${e.message.slice(0, 80)}`; say(`       ${layout} was not asked: ${e.message.slice(0, 200)}`); } continue; }
+      if (layout === 'Compact') break; const start = await T.ready(url, { y: 1500, bar: 'small' }), o = await T.open(`open, ${layout}`); say(`       ${layout}: the page's corner is at ${T.corner().y.toFixed(0)}, ${T.line(o.s)}`);
+      placed(o, 'upright'); still(o, `with the tabs at ${layout}`); const after = await T.cancel(); verdict(after.reach && near(after.scrollY, start.scrollY, 1), `Cancel answers there, and the page is where it was (scrollY ${start.scrollY}, then ${after.scrollY})`);
+    }
   };
 
   for (const [name, f] of Object.entries(CASES)) { if (!only.test(name)) continue; L.tagged(`${label}${name}: `); try { await f(); } catch (e) { say(`BROKE ${name}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); await L.shot('broke'); } }
