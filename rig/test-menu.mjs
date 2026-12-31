@@ -31,6 +31,8 @@ export const menu = async (P, OUT, url, { ways = ['upright', 'left', 'right'], b
       const s0 = await L.step('before the menu', async () => {}, { photo: false }); await L.corner();
       if (!verdict(await openMenu('menu button tapped'), 'the button opens the menu')) continue;
       const foot = await toEnd(), s1 = await L.step('scrolled to its end', async () => {});
+      // The browser's bar can come and go while the list is dragged, so the page's corner is asked for again before anything small is aimed at. (Chrome wants a second between a slide and a tap.)
+      L.forget(); await L.corner(); await sleep(1300);
       say(`       ${JSON.stringify(foot)}`);
       const low = Math.max(foot.github.y + foot.github.h, foot.theme.y + foot.theme.h), room = foot.window[1] - low;
       verdict(foot.end <= 1 && s1.menu === 'open', `the list is at its end (${foot.end}px left of ${foot.long})`);

@@ -1,3 +1,0 @@
-// in the head: the fix, and a cure tried for Safari left and opened again: the window has the focus again.
-var e=document.querySelector(`site-search dialog`);if(e!==null){let t=document.documentElement,n=()=>e.querySelector(`input`),r=()=>t.clientWidth<=window.visualViewport.width+1,i=()=>{let e=n();e!==null&&(e.focus=t=>{HTMLElement.prototype.focus.call(e,{...t,preventScroll:r()})})},a=e=>{let t=n();e.target===t&&r()&&t?.focus({preventScroll:!0})};e.addEventListener(`focusin`,i),e.addEventListener(`mousedown`,a),e.addEventListener(`click`,a)}
-{ const d = document.querySelector('site-search dialog'), again = () => { const f = d.querySelector('input'); if (d.open && document.activeElement === f) f.focus({ preventScroll: true }); }; addEventListener('focus', again); }

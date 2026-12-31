@@ -110,8 +110,6 @@ export const seen = async (what) => {
   const ids = await find('predicate string', what === 'field' ? "type IN {'XCUIElementTypeTextField', 'XCUIElementTypeSearchField'} AND name != 'TabBarItemTitle'" : `type == 'XCUIElementTypeButton' AND label == '${what}'`);
   for (const id of ids.slice(0, 4)) { const r = await rect(id).catch(() => null); if (r?.height) return r; } return null;
 };
-// Where the phone itself sees the page's text field.
-export const fieldOnScreen = async () => { const out = []; for (const id of (await find('predicate string', "type IN {'XCUIElementTypeTextField', 'XCUIElementTypeSearchField'}")).slice(0, 4)) { const r = await rect(id); out.push([r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10).join(' ')); } return out; };
 export const source = () => onPhone('GET', '/source?format=description', undefined, 600000);
 export const find = async (using, value) => { const v = await onPhone('POST', '/elements', { using, value }, 300000); return v.map((e) => e.ELEMENT ?? Object.values(e)[0]); };
 export const rect = (id) => onPhone('GET', `/element/${id}/rect`);
