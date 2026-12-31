@@ -1,4 +1,5 @@
 // The change, in the layout a new phone has.
+import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
 import { tabs } from '../rig/settings.mjs';
 import { NEW, builds, strip } from '../rig/strip.mjs';

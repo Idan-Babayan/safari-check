@@ -1,4 +1,5 @@
 // The change, with Safari's tabs at the bottom.
+import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
 import { tabs } from '../rig/settings.mjs';
 import { NEW, builds, strip } from '../rig/strip.mjs';

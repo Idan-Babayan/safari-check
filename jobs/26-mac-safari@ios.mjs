@@ -1,4 +1,5 @@
 // Safari on the Mac itself, which must draw none of the change: it opens Home and About as the change has them, and each page tells the server what it finds.
+import '../rig/second.mjs';
 import { spawnSync } from 'node:child_process';
 import P from '../rig/phone.mjs';
 import { serve } from '../rig/serve.mjs';
