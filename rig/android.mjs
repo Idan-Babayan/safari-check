@@ -102,6 +102,8 @@ export const turn = async (way) => {
 export const facing = async () => adb('shell', 'settings', 'get', 'system', 'user_rotation').trim();
 export const key = async (name) => { adb('shell', 'input', 'keyevent', { Escape: '111' }[name]); };
 export const back = async (times = 1) => { adb('shell', 'input', 'keyevent', ...Array(times).fill('4')); };
+// Out of Chrome's tab overview, where a finger too high on the screen can land, and back to the page.
+export const recover = async () => { adb('shell', 'input', 'keyevent', '4'); await sleep(2000); return true; };
 // Whether the keyboard is on the screen. The emulator has a hardware one, so Android is told to show its own all the same (boot-android.sh).
 export const keyboard = async () => (/mInputShown=true/.test(adb('shell', 'dumpsys', 'input_method')) ? { shown: true } : null);
 export const type = async (text) => { adb('shell', 'input', 'text', text.replace(/ /g, '%s')); };
