@@ -40,9 +40,12 @@ export const start = async (say = console.log) => {
   session = v.sessionId; writeFileSync(KEEP, JSON.stringify({ id: session }));
   say(`session after ${((Date.now() - t) / 1000).toFixed(0)}s`);
   await appium('POST', '/appium/settings', { settings: { animationCoolOffTimeout: 0, waitForIdleTimeout: 0 } }).catch((e) => say('settings: ' + e.message));
-  // A new phone's Safari lays a tip over its first page, and the first tap goes to that. It is put away before anything is measured.
-  await sleep(8000); const tip = await find('predicate string', "type == 'XCUIElementTypeButton' AND name == 'xmark.circle.fill'").catch(() => []);
-  if (tip.length) { const r = await rect(tip[0]); await fingers([[0, r.x + r.width / 2, r.y + r.height / 2], [70, r.x + r.width / 2, r.y + r.height / 2]]); await sleep(2000); } say(tip.length ? "Safari's tip was put away" : 'no tip');
+  await sleep(8000); say((await tidy()) ? "Safari's tip was put away" : 'no tip');
+};
+// A new phone's Safari lays a tip over its first page, sometimes over a later one, and the next tap goes to that. It is put away before anything is measured.
+export const tidy = async () => {
+  const tip = await find('predicate string', "type == 'XCUIElementTypeButton' AND name == 'xmark.circle.fill'").catch(() => []); if (!tip.length) return false;
+  const r = await rect(tip[0]); await fingers([[0, r.x + r.width / 2, r.y + r.height / 2], [70, r.x + r.width / 2, r.y + r.height / 2]]); await sleep(2000); return true;
 };
 export const end = async () => { if (session) await appium('DELETE', '').catch(() => {}); session = null; };
 
@@ -88,6 +91,11 @@ export const type = async (text) => { await onPhone('POST', '/wda/keys', { value
 // Out of Safari to the home screen, and back into it.
 export const leave = async () => { await onPhone('POST', '/wda/homescreen', {}); };
 export const comeBack = async () => { await onPhone('POST', '/wda/apps/activate', { bundleId: 'com.apple.mobilesafari' }); };
+// Where the phone itself sees a thing: the search's field, or a button by its words. The address is a text field too, by another name.
+export const seen = async (what) => {
+  const ids = await find('predicate string', what === 'field' ? "type IN {'XCUIElementTypeTextField', 'XCUIElementTypeSearchField'} AND name != 'TabBarItemTitle'" : `type == 'XCUIElementTypeButton' AND label == '${what}'`);
+  for (const id of ids.slice(0, 4)) { const r = await rect(id).catch(() => null); if (r?.height) return r; } return null;
+};
 // Where the phone itself sees the page's text field.
 export const fieldOnScreen = async () => { const out = []; for (const id of (await find('predicate string', "type IN {'XCUIElementTypeTextField', 'XCUIElementTypeSearchField'}")).slice(0, 4)) { const r = await rect(id); out.push([r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10).join(' ')); } return out; };
 export const source = () => onPhone('GET', '/source?format=description', undefined, 600000);
