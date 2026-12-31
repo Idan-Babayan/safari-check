@@ -23,7 +23,7 @@ The fingers are put on the glass by the phone's own system, so the browser and i
 
 3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step. `bash tools/summary.sh` prints the same summary in a terminal, with every failure.
 
-Android takes about 20 minutes, and an iPhone 33 to 40, over a third of that waiting for the Mac to settle after its phone has booted. The wait for a Mac comes on top.
+Android takes about 23 minutes, and an iPhone 45 to 50, over a quarter of that waiting for the Mac to settle after its phone has booted. The wait for a Mac comes on top.
 
 ## What it tests
 
@@ -38,6 +38,7 @@ Android takes about 20 minutes, and an iPhone 33 to 40, over a third of that wai
   - The on-screen keyboard has to stand, or the test says nothing. The field then lies where it lies when the search is opened from the top, by the page's count and by the phone's own, and the page behind has not moved in any frame, nor after Cancel. An iPhone scrolls a page to centre every field that takes the focus above its keyboard, unless the page asks it not to.
   - The keyboard is put away and the field tapped again, empty and inside a word. The field stays, and the caret comes down in the word that was tapped.
   - Typing, scrolling the results, the clear button, following a result and opening twice in a row work. On a page that was pinched first the browser still brings the field into view.
+  - On an iPhone all this runs with Safari's tabs in the Compact layout, as on a new phone. The Top and Bottom layouts are then chosen in the Settings app, the page proves that they took, and the search is opened from a scrolled page in each.
   - What happens when the browser is left with the search open and opened again is only reported.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 
