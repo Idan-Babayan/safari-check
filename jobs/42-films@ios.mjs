@@ -1,4 +1,5 @@
 // The theme button tapped at the top of the page and filmed: on a writeup, on About as dev has it, and on About with the change. Each is tapped twice, there and back.
+import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
 import { filmed } from '../rig/strip-film.mjs';
 import { NEW, builds, sleep, strip } from '../rig/strip.mjs';

@@ -1,4 +1,5 @@
 // The bar of About under a finger, in the middle of each control and at its very top, where the change lies over it: dev beside the change. And the skip link, focused, over the top of the screen.
+import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
 import { NEW, builds, sleep, strip } from '../rig/strip.mjs';
 process.env.CALM ??= '30'; const OUT = process.env.OUT; await P.start(); const T = strip(P, OUT, await builds(P, ['dev', NEW])), { L } = T, { say } = L; await P.turn('upright');
