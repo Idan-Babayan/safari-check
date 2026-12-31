@@ -103,7 +103,7 @@ export const type = async (text) => {
   await fingers([...text].map((c, i) => { const [x, y] = keys.get(c); return [[i * 190, x, y], [i * 190 + 60, x, y]]; }));
 };
 // Out of Safari to the home screen, and back into it.
-export const leave = async () => { await onPhone('POST', '/wda/homescreen', {}); };
+export const leave = async () => { await call(WDA, 'POST', '/wda/homescreen', {}); };
 export const comeBack = async () => { await onPhone('POST', '/wda/apps/activate', { bundleId: 'com.apple.mobilesafari' }); };
 // Where the phone itself sees a thing: the search's field, or a button by its words. The address is a text field too, by another name.
 export const seen = async (what) => {
