@@ -29,10 +29,10 @@ Android takes about 15 minutes, and an iPhone 25 to 40, half of that waiting for
 
 - `menu`: the phone menu, upright and sideways both ways round, with the browser's bar large and small. The list scrolls to its end, the icons at its foot are clear of the phone's own bar and answer a tap, and a turn shuts the menu and leaves the page alive.
 - `picture`: a picture opened from a writeup.
-  - It shows no caption, its button wears no focus ring after a tap, and the arrows in both zoom buttons, the writeup's and its own, wear the site's ink in both themes.
+  - It shows no caption, its button wears no focus ring after a tap, and the arrows in both zoom buttons, the writeup's and its own, wear the site's ink in both themes. On an iPhone alone it has `touch-action: none` as well.
   - It stays under two fingers and under one, quick or slow, while nothing else moves or changes size. It shuts only on a tap, its button, Escape, Android's back gesture or a turn, and the writeup is then where it was and as large as it was.
   - A press of one second on its button shuts it too, a swipe begun while it shuts is left to the browser, and Android's Back twice shuts it, each with the page still alive afterwards. How far an iPhone scrolls for that swipe is only reported, and so is a simulator whose second finger comes too late to begin one.
-  - Opened from a page that was pinched first, it lies over the part on the screen, it and its button as large and in the same place as on a page at its own size. The fingers move it alone, and the page then has the zoom and the place it had, whichever way the picture was shut. After a turn the writeup shows it again.
+  - Opened from a page that was pinched first, it lies over the part on the screen, it and its button as large and in the same place as on a page at its own size. The fingers move it alone, and the page then has the zoom and the place it had, whichever way the picture was shut. After a turn the writeup shows it again. One tap comes before the browser has told the page where a finger left it, which a slow phone's Chrome can take seconds over.
 - `press`: on Android, a long press on a picture in the writeup still brings the browser's own menu. What it brings on an open picture is only reported. The iPhone simulator shows that menu for a link and for no picture, on any page, so it is not asked.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 
@@ -50,7 +50,7 @@ Android takes about 15 minutes, and an iPhone 25 to 40, half of that waiting for
 
 It cannot press Escape on an iPhone or bring up Safari's menu for a picture, the phone's home indicator is missing from its screenshots, and it says nothing about how a gesture feels. The last word is a real phone.
 
-Chrome for Android can ignore the first gesture in the second after a tap on a box with `touch-action: none`, which an open picture is. It does so on a bare page too, so a swipe that went unheard is made once more, and a page is loaded afresh before it is pinched.
+Chrome for Android can ignore the first gesture in the second after a tap on a box with `touch-action: none`, on a bare page too. The open picture has none there for that reason, and a swipe that still goes unheard is made once more, and said.
 
 ## Keep it clean
 
