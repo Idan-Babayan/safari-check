@@ -107,6 +107,8 @@ export const keyboard = async () => (/mInputShown=true/.test(adb('shell', 'dumps
 export const type = async (text) => { adb('shell', 'input', 'text', text.replace(/ /g, '%s')); };
 export const leave = async () => { adb('shell', 'input', 'keyevent', '3'); };
 export const comeBack = async () => { adb('shell', 'monkey', '-p', 'com.android.chrome', '-c', 'android.intent.category.LAUNCHER', '1'); };
+// Where the phone itself sees a thing of the page: the search's field, or a control by its words. (Chrome tells Android's accessibility what is on the page.)
+export const seen = async (what) => { const [id] = await find('xpath', what === 'field' ? '//android.widget.EditText[not(contains(@resource-id, "url_bar"))]' : `//*[@text="${what}" or @content-desc="${what}"]`); return id ? rect(id) : null; };
 export const find = async (using, value) => (await appium('POST', '/elements', { using, value })).map((e) => Object.values(e)[0]);
 export const rect = async (id) => { const r = await appium('GET', `/element/${id}/rect`); return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v / density])); };
 export const source = () => appium('GET', '/source');

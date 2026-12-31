@@ -12,13 +12,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 const STREAM = `(() => { const id = Math.random().toString(36).slice(2, 6); let q = []; const send = () => { if (!q.length) return; const b = JSON.stringify({ id, page: location.pathname, lines: q }); q = []; if (!navigator.sendBeacon('/__log', b)) fetch('/__log', { method: 'POST', body: b, keepalive: true }); }; setInterval(send, 250); addEventListener('pagehide', send); __rec.stream((l) => q.push(l)); })();`;
 // A file named *.module.js goes where a component's script does, after the writeup, as the module script a build makes of it. One that opens with
 // "// in place of: some words" takes the place of the page's own script that holds those words, or two would run at once. A build writes a small script into the page and
-// gives a larger one a file, so both are looked into. A page without that script is left alone.
+// gives a larger one a file, so both are looked into. A page without that script is left alone. One that opens with "// in the head" goes to the head's end, where a build
+// puts the small script of a component that Head.astro renders.
 const MODULE = /\.module\.js$/, OWN = /<script type="module"(?: src="([^"]+)")?>((?:(?!<\/script>)[\s\S])*)<\/script>/g, text = (f) => readFileSync(existsSync(f) ? f : join(HERE, f), 'utf8');
 const inPlace = (html, files, root) => {
   const body = (src, inside) => (src ? (existsSync(join(root, src)) ? readFileSync(join(root, src), 'utf8') : '') : inside);
   for (const f of (files ?? []).filter((n) => MODULE.test(n))) {
     const s = text(f), old = /^\/\/ in place of: (.+)/.exec(s)?.[1].trim(), tag = `<script type="module">${s}</script>`;
-    html = old ? html.replace(OWN, (all, src, inside) => (body(src, inside).includes(old) ? tag : all)) : html.replace(/<footer\b/, (m) => `${tag} ${m}`);
+    html = old ? html.replace(OWN, (all, src, inside) => (body(src, inside).includes(old) ? tag : all)) : s.startsWith('// in the head') ? html.replace('</head>', () => `${tag}</head>`) : html.replace(/<footer\b/, (m) => `${tag} ${m}`);
   }
   return html;
 };
