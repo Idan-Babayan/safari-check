@@ -25,7 +25,7 @@ export const tools = (P, OUT) => {
     const large = Number(top.win.split('x')[1]), go = (to, less) => P.js((t, l) => scrollTo({ top: t === 'end' ? document.documentElement.scrollHeight - innerHeight - l : t, behavior: 'instant' }), to, less);
     // At its very end a page lets no finger shrink the bar, so that is done a little above it.
     await go(y, bar === 'small' ? 700 : 0); await sleep(900); if (bar === 'small') { await L.bar('small', large); if (y === 'end') { await go(y, 0); await sleep(900); } }
-    if (P.tidy) await P.tidy(say); L.forget(); corner = await L.corner(); await rest(4000); await take('getting ready'); return { ...(await read()), large };
+    if (P.tidy) await P.tidy(say); L.forget(); corner = await L.corner(); await rest(4000); await take('getting ready'); const s = await read(); corner = { ...corner, hidden: Math.max(0, s.inner - large) }; return { ...s, large };
   };
   // A page the reader has pinched, with the bar's magnifier on the screen as they need it to tap it.
   const pinched = async (url, { y = 0 } = {}) => {
@@ -38,9 +38,10 @@ export const tools = (P, OUT) => {
   const strayed = (l, from) => round(l.reduce((m, e) => Math.max(m, Math.abs(e.pageTop - from.pageTop), Math.abs(e.scrollY - from.scrollY)), 0));
   // (The phone's own account can be late, so one that does not agree is asked for again.)
   const native = async (y) => { let r = null; for (let i = 0; i < 4; i++) { r = await P.seen('field').catch(() => null); if (y === undefined || (r && Math.abs(r.y - y) <= 2.5)) break; await sleep(1200); } return r; };
-  // What came of a tap once the keyboard stands and nothing moves any more. Chrome for Android brings its bar back with the keyboard, so there the page's corner is asked for again.
+  // What came of a tap once the keyboard stands and nothing moves any more. Chrome for Android always brings its bar back with the keyboard, so there the page's corner comes down by the part of
+  // the bar that was away. (Android's own tree would say, but on a phone that has been up for an hour it leaves the page out.)
   const came = async (label, before, photo) => {
-    const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); if (P.corner) { const c = await P.corner(); if (c) corner = { ...corner, ...c }; else say('       Android does not say where the page is: its corner stays as it was'); } const l = await take(label), n = await native(place(s)?.onScreen); if (photo) await L.shot(label);
+    const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); if (P.back && corner.hidden) corner = { ...corner, y: corner.y + corner.hidden, hidden: 0 }; const l = await take(label), n = await native(place(s)?.onScreen); if (photo) await L.shot(label);
     return { before, s, l, keys, at: place(s), native: n && { x: round(n.x), y: round(n.y), w: round(n.width), h: round(n.height) }, moved: strayed(l, before), shift: round(s.pageTop - before.pageTop) };
   };
   const open = async (label = 'open', { photo = true } = {}) => { const before = await read(); await L.tap(OPEN); return came(label, before, photo); };
@@ -57,9 +58,10 @@ export const tools = (P, OUT) => {
     const b = P.back ? null : await P.seen('Done'); let how = 'Back'; if (P.back) await P.back(); else if (b) { how = 'the tick'; await L.tapAt(b.x + b.width / 2, b.y + b.height / 2); } else { how = 'a tap under the field'; const f = (await read()).field; await tapAt(f[0] + f[2] / 2, f[1] + f[3] + 14); }
     const k = await waitKeys(false, 8000), s = await rest(); await take('put away'); const w = await words(); say(`       put away with ${how}: keyboard ${Boolean(k)}, open ${s.open}, focused ${w.focused}, page ${s.pageTop}`); return { gone: !k, s };
   };
-  // Cancel, tapped where the page counts it, so a finger proves the count. Where that is off the screen, or nothing answers, the search is shut by script and `reach` says so.
+  // Cancel, tapped where the page counts it, so a finger proves the count. Where that is above the page's own part of the screen (a tap on the status bar takes any page to its top), or nothing
+  // answers, the search is shut by script and `reach` says so.
   const cancel = async () => {
-    const b = await L.box(CANCEL), y = b ? corner.y + b.y + b.h / 2 - (await read()).corner : -1; if (y > 4) { await L.tapAt(corner.x + b.x + b.w / 2, y); await sleep(700); } const reach = y > 4 && !(await read()).open;
+    const b = await L.box(CANCEL), y = b ? corner.y + b.y + b.h / 2 - (await read()).corner : -1; if (y > corner.y) { await L.tapAt(corner.x + b.x + b.w / 2, y); await sleep(700); } const reach = y > corner.y && !(await read()).open;
     if (!reach) await P.js(() => document.querySelector('site-search dialog').close()); await waitKeys(false); const s = await rest(); await take('cancel'); return { ...s, reach };
   };
   return { L, tapAt, tap, letter, again, words, read, take, rest, place, line, story, ready, pinched, waitKeys, strayed, native, open, came, away, cancel, corner: () => corner };

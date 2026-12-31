@@ -9,8 +9,9 @@ const near = (a, b, by) => Math.abs(a - b) <= by;
 export const search = async (P, OUT, url, { ways = ['upright', 'left', 'right'], only = /./, label = '' } = {}) => {
   const T = tools(P, OUT), { L } = T, { say, verdict } = L, home = {}; let says = 'Safari left and opened again was not asked';
   const still = (o, what) => verdict(o.moved <= 1, `the page has not moved in any frame ${what} (${o.moved} px, now at ${o.s.pageTop})`);
-  // An iPhone held sideways can tell its accessibility tree nonsense about a field in plain sight, so there the finger that has to find Cancel is the proof, and the photograph.
-  const placed = (o, way) => verdict(Boolean(o.keys) && o.at && near(o.at.inPage, home[way], 1) && (way !== 'upright' || (Boolean(o.native) && near(o.native.y, o.at.onScreen, 2.5))), `the field lies ${o.at?.inPage} px below the page's corner with the keyboard up, as from the top (${home[way]}), at ${o.at?.onScreen} on the screen (the phone says ${o.native?.y})`);
+  // An iPhone held sideways can tell its accessibility tree nonsense about a field in plain sight, and Android can tell it nothing, so there the finger that has to find Cancel is the proof, and
+  // the photograph.
+  const placed = (o, way) => verdict(Boolean(o.keys) && o.at && near(o.at.inPage, home[way], 1) && (way !== 'upright' || (o.native ? near(o.native.y, o.at.onScreen, 2.5) : Boolean(P.back))), `the field lies ${o.at?.inPage} px below the page's corner with the keyboard up, as from the top (${home[way]}), at ${o.at?.onScreen} on the screen (the phone says ${o.native?.y})`);
   const CASES = {};
 
   // From every kind of place, with the browser's bar large and small, in both themes. The first of each way up is the measure for the rest.
