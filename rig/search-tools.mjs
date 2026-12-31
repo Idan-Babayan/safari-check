@@ -3,7 +3,7 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { lab, sleep } from './steps.mjs';
 
-export const OPEN = 'site-search button[data-open-modal]', FIELD = 'site-search dialog input', CLEAR = '.pagefind-ui__search-clear', RESULT = '.pagefind-ui__result-link', SAYS = '.pagefind-ui__message';
+export const OPEN = 'site-search button[data-open-modal]', FIELD = 'site-search dialog input', CLEAR = '.pagefind-ui__search-clear', RESULT = '.pagefind-ui__result-link';
 const PROBE = readFileSync('rig/search.js', 'utf8'), round = (n) => Math.round(n * 10) / 10;
 
 export const tools = (P, OUT) => {
@@ -22,8 +22,9 @@ export const tools = (P, OUT) => {
   const ready = async (url, { y = 0, bar = 'large', theme = null } = {}) => {
     const top = await L.visit(url); await P.js(`return (${PROBE})`); for (let i = 0; i < 60 && !(await P.js((q) => Boolean(document.querySelector(q)), FIELD)); i++) await sleep(300);
     if (theme) await P.js((t) => { document.documentElement.dataset.theme = t; }, theme);
-    const large = Number(top.win.split('x')[1]); await P.js((to) => scrollTo({ top: to === 'end' ? 1e7 : to, behavior: 'instant' }), y); await sleep(900);
-    if (bar === 'small') { await L.bar('small', large); if (y === 'end') { await P.js(() => scrollTo({ top: 1e7, behavior: 'instant' })); await sleep(700); } }
+    const large = Number(top.win.split('x')[1]), go = (to, less) => P.js((t, l) => scrollTo({ top: t === 'end' ? document.documentElement.scrollHeight - innerHeight - l : t, behavior: 'instant' }), to, less);
+    // At its very end a page lets no finger shrink the bar, so that is done a little above it.
+    await go(y, bar === 'small' ? 700 : 0); await sleep(900); if (bar === 'small') { await L.bar('small', large); if (y === 'end') { await go(y, 0); await sleep(900); } }
     if (P.tidy) await P.tidy(say); L.forget(); corner = await L.corner(); await rest(4000); await take('getting ready'); return { ...(await read()), large };
   };
   // A page the reader has pinched, with the bar's magnifier on the screen as they need it to tap it.
@@ -51,9 +52,9 @@ export const tools = (P, OUT) => {
   // The field tapped just after its i-th letter began, and what came of that.
   const again = async (i, label, { photo = false } = {}) => { const before = await read(), [x, y] = await letter(i); await tapAt(x + 2, y); return { ...(await came(label, before, photo)), ...(await words()) }; };
   const words = () => P.js((q) => { const f = document.querySelector(q); return { value: f.value, from: f.selectionStart, to: f.selectionEnd, focused: document.activeElement === f, results: document.querySelectorAll('.pagefind-ui__result').length }; }, FIELD);
-  // The keyboard put away, the search still open, as a reader does it: with the tick, or beside the field where iOS 26 has taken the tick away after a letter, or with Android's Back.
+  // The keyboard put away, the search still open, as a reader does it: with the tick, or with a tap under the field where iOS 26 shows no tick, or with Android's Back.
   const away = async () => {
-    const b = P.back ? null : await P.seen('Done'); let how = 'Back'; if (P.back) await P.back(); else if (b) { how = 'the tick'; await L.tapAt(b.x + b.width / 2, b.y + b.height / 2); } else { how = 'a tap beside the field'; await tap(SAYS); }
+    const b = P.back ? null : await P.seen('Done'); let how = 'Back'; if (P.back) await P.back(); else if (b) { how = 'the tick'; await L.tapAt(b.x + b.width / 2, b.y + b.height / 2); } else { how = 'a tap under the field'; const f = (await read()).field; await tapAt(f[0] + f[2] / 2, f[1] + f[3] + 14); }
     const k = await waitKeys(false, 8000), s = await rest(); await take('put away'); const w = await words(); say(`       put away with ${how}: keyboard ${Boolean(k)}, open ${s.open}, focused ${w.focused}, page ${s.pageTop}`); return { gone: !k, s };
   };
   // Cancel, tapped where the phone itself sees it, or shut by script where no finger can reach it.
