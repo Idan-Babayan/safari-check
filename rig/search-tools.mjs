@@ -35,10 +35,11 @@ export const tools = (P, OUT) => {
   const waitKeys = async (up = true, ms = 15000) => { const t = Date.now(); let k = await P.keyboard(); while (Boolean(k) !== up && Date.now() - t < ms) { await sleep(400); k = await P.keyboard(); } return k; };
   // The farthest the page went from where it was, over every frame and event since.
   const strayed = (l, from) => round(l.reduce((m, e) => Math.max(m, Math.abs(e.pageTop - from.pageTop), Math.abs(e.scrollY - from.scrollY)), 0));
-  const native = async () => (P.seen ? await P.seen('field').catch(() => null) : null);
+  // (The phone's own account can be late, so one that does not agree is asked for again.)
+  const native = async (y) => { let r = null; for (let i = 0; i < 4; i++) { r = await P.seen('field').catch(() => null); if (y === undefined || (r && Math.abs(r.y - y) <= 2.5)) break; await sleep(1200); } return r; };
   // What came of a tap once the keyboard stands and nothing moves any more. Chrome for Android brings its bar back with the keyboard, so there the page's corner is asked for again.
   const came = async (label, before, photo) => {
-    const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); if (P.corner) corner = { ...corner, ...(await P.corner()) }; const l = await take(label), n = await native(); if (photo) await L.shot(label);
+    const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); if (P.corner) corner = { ...corner, ...(await P.corner()) }; const l = await take(label), n = await native(place(s)?.onScreen); if (photo) await L.shot(label);
     return { before, s, l, keys, at: place(s), native: n && { x: round(n.x), y: round(n.y), w: round(n.width), h: round(n.height) }, moved: strayed(l, before), shift: round(s.pageTop - before.pageTop) };
   };
   const open = async (label = 'open', { photo = true } = {}) => { const before = await read(); await L.tap(OPEN); return came(label, before, photo); };

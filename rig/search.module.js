@@ -1,0 +1,2 @@
+// in the head: src/components/SearchFocus.astro as a build of the site writes it.
+var e=document.querySelector(`site-search dialog`);if(e!==null){let t=document.documentElement,n=()=>e.querySelector(`input`),r=()=>t.clientWidth<=window.visualViewport.width+1,i=()=>{let e=n();e!==null&&(e.focus=t=>{HTMLElement.prototype.focus.call(e,{...t,preventScroll:r()})})},a=e=>{let t=n();e.target===t&&r()&&t?.focus({preventScroll:!0})};e.addEventListener(`focusin`,i),e.addEventListener(`mousedown`,a),e.addEventListener(`click`,a)}
