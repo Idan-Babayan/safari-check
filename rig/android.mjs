@@ -109,8 +109,8 @@ export const leave = async () => { adb('shell', 'input', 'keyevent', '3'); };
 export const comeBack = async () => { adb('shell', 'monkey', '-p', 'com.android.chrome', '-c', 'android.intent.category.LAUNCHER', '1'); };
 // Where the phone itself sees a thing of the page: the search's field, or a control by its words. (Chrome tells Android's accessibility what is on the page.)
 export const seen = async (what) => { const [id] = await find('xpath', what === 'field' ? '//android.widget.EditText[not(contains(@resource-id, "url_bar"))]' : `//*[@text="${what}" or @content-desc="${what}"]`); return id ? rect(id) : null; };
-// Where the page's corner is on the screen, which moves with Chrome's bar.
-export const corner = async () => { const [id] = await find('xpath', '//android.webkit.WebView'), r = await rect(id); return { x: r.x, y: r.y }; };
+// Where the page's corner is on the screen, which moves with Chrome's bar. Android's tree leaves the page out now and then for a moment, so it is asked again, and null says that it never answered.
+export const corner = async () => { for (let i = 0; i < 8; i++) { const [id] = await find('xpath', '//android.webkit.WebView').catch(() => []), r = id ? await rect(id).catch(() => null) : null; if (r?.height) return { x: r.x, y: r.y }; await sleep(700); } return null; };
 export const find = async (using, value) => (await appium('POST', '/elements', { using, value })).map((e) => Object.values(e)[0]);
 export const rect = async (id) => { const r = await appium('GET', `/element/${id}/rect`); return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v / density])); };
 export const source = () => appium('GET', '/source');

@@ -40,7 +40,7 @@ export const tools = (P, OUT) => {
   const native = async (y) => { let r = null; for (let i = 0; i < 4; i++) { r = await P.seen('field').catch(() => null); if (y === undefined || (r && Math.abs(r.y - y) <= 2.5)) break; await sleep(1200); } return r; };
   // What came of a tap once the keyboard stands and nothing moves any more. Chrome for Android brings its bar back with the keyboard, so there the page's corner is asked for again.
   const came = async (label, before, photo) => {
-    const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); if (P.corner) corner = { ...corner, ...(await P.corner()) }; const l = await take(label), n = await native(place(s)?.onScreen); if (photo) await L.shot(label);
+    const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); if (P.corner) { const c = await P.corner(); if (c) corner = { ...corner, ...c }; else say('       Android does not say where the page is: its corner stays as it was'); } const l = await take(label), n = await native(place(s)?.onScreen); if (photo) await L.shot(label);
     return { before, s, l, keys, at: place(s), native: n && { x: round(n.x), y: round(n.y), w: round(n.width), h: round(n.height) }, moved: strayed(l, before), shift: round(s.pageTop - before.pageTop) };
   };
   const open = async (label = 'open', { photo = true } = {}) => { const before = await read(); await L.tap(OPEN); return came(label, before, photo); };
