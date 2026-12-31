@@ -1,7 +1,7 @@
 // dev as it is, with Safari's tabs at the bottom.
 import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
-import { tabs } from '../rig/settings.mjs';
+import { tabs } from '../rig/layout.mjs';
 import { builds, strip } from '../rig/strip.mjs';
 process.env.CALM ??= '30'; const OUT = process.env.OUT; await P.start(); const T = strip(P, OUT, await builds(P, ['dev'])), { say } = T.L, at = { site: 'dev', layout: 'bottom', way: 'upright' };
 await tabs('Bottom', say, OUT); T.L.forget();
