@@ -70,8 +70,8 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
   function within(value        , limit        )         {
     return Math.max(-limit, Math.min(limit, value));
   }
-  /** Puts the dialog the plugin is about to make over the part of a magnified page that is on the screen, and
-      makes it as large as the screen. (The plugin's own 100dvh does not follow Safari's bar on such a page.) */
+  /** Puts the dialog the plugin is about to make over the part of a magnified page that is on the screen, as
+      large as the screen. (The plugin's own 100dvh does not follow Safari's bar on such a page.) */
   function place()       {
     const pattern = document.querySelector(PATTERN)                              ;
     const made = pattern?.content.querySelector('dialog');
@@ -83,8 +83,8 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     made.style.transformOrigin = '0 0';
     made.style.transform = `translate(${viewport.offsetLeft}px, ${viewport.offsetTop}px) scale(${1 / times})`;
   }
-  /** Works out again, in a dialog that was put in its place, how large the picture is and where its way home
-      ends, and sends it off from there. */
+  /** In a dialog that was put there: the picture's size and its way home, worked out again, and the picture sent
+      off from its place in the page. */
   function refit(shown                   , copy                  , from                  )       {
     const { left, top, ratio } = bearings();
     const [across, down] = [shown.offsetWidth, shown.offsetHeight];
@@ -100,9 +100,10 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     const moveY = ((home.top + home.height / 2 - top) * ratio - down / 2) / scaleY;
     const way = `scale(${scaleX}, ${scaleY}) translate3d(${moveX}px, ${moveY}px, 0)`;
     copy.dataset.zoomTransform = way;
-    Object.assign(copy.style, { width: `${w}px`, height: `${h}px` });
-    Object.assign(copy.style, { left: `${(across - w) / 2}px`, top: `${(down - h) / 2}px` });
-    Object.assign(copy.style, { transition: 'none', transform: way });
+    Object.assign(copy.style, {
+      width: `${w}px`, height: `${h}px`, left: `${(across - w) / 2}px`, top: `${(down - h) / 2}px`,
+      transition: 'none', transform: way,
+    });
     copy.getBoundingClientRect();
     Object.assign(copy.style, { transition: '', transform: '' });
   }
@@ -166,13 +167,15 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     if (opened === null) return;
     // Asked twice, the browser shuts the dialog itself, and a resize makes the plugin finish.
     opened.addEventListener('close', () => window.dispatchEvent(new Event('resize')));
+    // No key opened it, so no ring.
     if (!byKey) {
       const button = opened.querySelector('button');
       button?.blur();
       button?.focus({ focusVisible: false, preventScroll: true });
     }
     const copy = opened.querySelector(COPY);
-    // An SVG, left to the plugin, where it lies too: with no dialog here, nothing else in this script applies.
+    // An SVG, left to the plugin, and its dialog left where the plugin has it: with no dialog here, nothing else
+    // in this script applies to it.
     if (!(copy instanceof HTMLImageElement)) {
       opened.removeAttribute('style');
       return;
@@ -183,6 +186,7 @@ document.querySelector('starlight-image-zoom')?.setAttribute('data-hide-caption'
     width = root.clientWidth;
     height = root.clientHeight;
     dialog.style.touchAction = 'none';
+    // The page is magnified: place() has put the dialog over the part on the screen.
     if (dialog.style.transform !== '') {
       root.style.scrollPaddingTop = '0';
       refit(dialog, picture, source);
