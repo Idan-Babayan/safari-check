@@ -1,4 +1,5 @@
 // dev as it is, with Safari's tabs at the top, as on the owner's phone.
+import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
 import { tabs } from '../rig/settings.mjs';
 import { builds, strip } from '../rig/strip.mjs';

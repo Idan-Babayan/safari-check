@@ -1,4 +1,5 @@
 // The first job again, on the phone whose Mac took too long to settle for it: dev as it is, in the tab layout a new phone has.
+import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
 import { tabs } from '../rig/settings.mjs';
 import { builds, strip } from '../rig/strip.mjs';

@@ -1,4 +1,5 @@
 // dev as it is, in the tab layout a new phone has: Home, and About in both themes, with a writeup beside them.
+import '../rig/second.mjs';
 import P from '../rig/phone.mjs';
 import { builds, strip } from '../rig/strip.mjs';
 const OUT = process.env.OUT; await P.start(); const T = strip(P, OUT, await builds(P, ['dev'])), { say } = T.L, at = { site: 'dev', layout: 'compact', way: 'upright' };
