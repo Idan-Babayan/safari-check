@@ -35,6 +35,12 @@ export const tools = (P, OUT) => {
     const before = await read(); await L.tap(OPEN); const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); const l = await take(label), n = await native(); if (photo) await L.shot(label);
     return { before, s, l, keys, at: place(s), native: n, moved: round(strayed(l, before)), shift: round(s.pageTop - before.pageTop) };
   };
-  return { L, read, take, rest, place, line, story, ready, waitKeys, strayed, native, open, corner: () => corner };
+  // Taps inside the open search. The page's corner was asked for before it opened, because asking takes a finger, and one on the open search would do something there.
+  const tapAt = async (x, y) => { const s = await read(); await L.tapAt(corner.x + x, corner.y + y - s.corner); };
+  const tap = async (sel) => { const b = await L.box(sel); if (!b) throw new Error('nothing there: ' + sel); await tapAt(b.x + b.w / 2, b.y + b.h / 2); };
+  // Where the i-th letter of the field's words begins, by the measure of the field's own font.
+  const letter = (i) => P.js((q, k) => { const f = document.querySelector(q), c = getComputedStyle(f), x = document.createElement('canvas').getContext('2d'), b = f.getBoundingClientRect(); x.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; return [b.x + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft) + x.measureText(f.value.slice(0, k)).width, b.y + b.height / 2]; }, FIELD, i);
+  const words = () => P.js((q) => { const f = document.querySelector(q); return { value: f.value, from: f.selectionStart, to: f.selectionEnd, focused: document.activeElement === f, results: document.querySelectorAll('.pagefind-ui__result').length }; }, FIELD);
+  return { L, tapAt, tap, letter, words, read, take, rest, place, line, story, ready, waitKeys, strayed, native, open, corner: () => corner };
 };
 export { sleep };

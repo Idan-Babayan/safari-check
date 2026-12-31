@@ -29,7 +29,7 @@ const calm = async (say) => {
 export const start = async (say = console.log) => {
   await calm(say);
   // The session may outlive the agent that puts the fingers on the glass, which dies after an hour or two: both have to answer.
-  if (session) { try { await appium('GET', '/context', undefined, 30000); const s = await (await fetch(`${WDA}/status`, { signal: AbortSignal.timeout(20000) })).json(); if (!s.value?.ready && !s.sessionId) throw new Error('the agent is not ready'); return; } catch (e) { say('the old session is gone: ' + e.message.slice(0, 120)); await call(APPIUM, 'DELETE', `/session/${session}`, undefined, 60000).catch(() => {}); session = null; wda = null; } }
+  if (session) { try { await appium('GET', '/context', undefined, 30000); const s = await (await fetch(`${WDA}/status`, { signal: AbortSignal.timeout(20000) })).json(); if (!s.value?.ready && !s.sessionId) throw new Error('the agent is not ready'); await awake(say); return; } catch (e) { say('the old session is gone: ' + e.message.slice(0, 120)); await call(APPIUM, 'DELETE', `/session/${session}`, undefined, 60000).catch(() => {}); session = null; wda = null; } }
   const caps = {
     platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': info.id, 'appium:platformVersion': info.ios, 'appium:deviceName': info.kind,
     'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': `${process.cwd()}/wda/WebDriverAgentRunner-Runner.app`, 'appium:noReset': true, 'appium:newCommandTimeout': 0,
@@ -58,6 +58,15 @@ export const contexts = () => appium('GET', '/contexts');
 export const web = async () => { const c = (await contexts()).filter((x) => x.startsWith('WEBVIEW')); if (!c.length) throw new Error('no page to talk to'); await appium('POST', '/context', { name: c.at(-1) }); return c; };
 export const open = async (url) => { await appium('POST', '/url', { url }, 180000); };
 export const native = (method, path, body, ms) => onPhone(method, path, body, ms);
+
+// Safari itself can be gone: on a swamped Mac iOS kills an app that is slow to step aside for another. Then it is started again and asked for its page.
+export const awake = async (say = console.log) => {
+  const answers = () => appium('POST', '/execute/sync', { script: 'return 1', args: [] }, 20000); try { await answers(); return; } catch (e) { say('Safari does not answer: ' + e.message.slice(0, 100)); }
+  await onPhone('POST', '/wda/apps/activate', { bundleId: 'com.apple.mobilesafari' });
+  for (let i = 0; i < 20; i++) { await sleep(3000); try { await web(); await answers(); say('Safari is back'); return; } catch {} } throw new Error('Safari did not come back');
+};
+// The app that fingers and questions go to. Left alone the agent insists on Safari, and says that it crashed when it is only behind another app.
+export const front = async (bundleId) => { await appium('POST', '/appium/settings', { settings: { defaultActiveApplication: bundleId ?? 'auto' } }); };
 
 // Fingers. Each is a list of [ms from the start, x, y] in points of the screen; they go down at the first and lift after the last.
 export const fingers = async (...tracks) => {

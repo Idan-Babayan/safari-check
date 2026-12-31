@@ -7,6 +7,10 @@ const swipe = async () => { await P.fingers([[0, 200, 640], [40, 200, 640], [340
 const seek = async (p, times = 14) => { for (let i = 0; i < times; i++) { for (const id of await by(p)) { const r = await P.rect(id); if (r.y > 110 && r.y + r.height < 800 && r.height) return id; } await swipe(); } return null; };
 // layout: Compact, Bottom or Top.
 export const tabs = async (layout, say, OUT) => {
+  await P.front('com.apple.Preferences'); try { await choose(layout, say, OUT); } finally { await P.front(null); }
+  await P.native('POST', '/wda/apps/activate', { bundleId: 'com.apple.mobilesafari' }); await sleep(3000); await P.awake(say);
+};
+const choose = async (layout, say, OUT) => {
   P.simctl('openurl', P.info.id, 'App-prefs:com.apple.mobilesafari'); await sleep(5000); await P.shot(`${OUT}/settings-opened.png`);
   let id = await seek(`(label == '${layout}' OR label BEGINSWITH '${layout},') AND type IN {'XCUIElementTypeButton','XCUIElementTypeCell','XCUIElementTypeStaticText','XCUIElementTypeImage'}`, 8);
   if (!id) {
@@ -16,5 +20,4 @@ export const tabs = async (layout, say, OUT) => {
   }
   if (!id) { await P.shot(`${OUT}/settings-no-${layout}.png`); throw new Error('no ' + layout + ' in Safari\'s settings'); }
   await press(id); await P.shot(`${OUT}/settings-${layout}.png`); say(`Safari's tabs: ${layout}`);
-  await P.native('POST', '/wda/apps/activate', { bundleId: 'com.apple.mobilesafari' }); await sleep(3000);
 };
