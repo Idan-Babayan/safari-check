@@ -50,7 +50,7 @@ Android takes about 20 minutes, and an iPhone 33 to 40, over a third of that wai
 
 It cannot press Escape on an iPhone or bring up Safari's menu for a picture, the phone's home indicator is missing from its screenshots, and it says nothing about how a gesture feels. The last word is a real phone.
 
-Chrome for Android can ignore the first gesture in the second after a tap on a box with `touch-action: none`, on a bare page too. The open picture has none there for that reason, and a swipe that still goes unheard is made once more, and said.
+Chrome for Android can ignore the first gesture in the second after a tap on a box with `touch-action: none`, on a bare page too. The open picture has none there for that reason, and a swipe that still goes unheard is made once more, and said. It also drops the click of a tap within about a second of a slide, so a tap on the menu button that brought the page no click is made once more, and said.
 
 ## Keep it clean
 
