@@ -11,12 +11,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 // The page's lines, four times a second and once more as it goes away.
 const STREAM = `(() => { const id = Math.random().toString(36).slice(2, 6); let q = []; const send = () => { if (!q.length) return; const b = JSON.stringify({ id, page: location.pathname, lines: q }); q = []; if (!navigator.sendBeacon('/__log', b)) fetch('/__log', { method: 'POST', body: b, keepalive: true }); }; setInterval(send, 250); addEventListener('pagehide', send); __rec.stream((l) => q.push(l)); })();`;
 // A file named *.module.js goes where a component's script does, after the writeup, as the module script a build makes of it. One that opens with
-// "// in place of: some words" takes the place of the page's own script that holds those words, or two would run at once. A page without that script is left alone.
-const MODULE = /\.module\.js$/, OWN = /<script type="module">((?:(?!<\/script>)[\s\S])*)<\/script>/g, text = (f) => readFileSync(existsSync(f) ? f : join(HERE, f), 'utf8');
-const inPlace = (html, files) => {
+// "// in place of: some words" takes the place of the page's own script that holds those words, or two would run at once. A build writes a small script into the page and
+// gives a larger one a file, so both are looked into. A page without that script is left alone.
+const MODULE = /\.module\.js$/, OWN = /<script type="module"(?: src="([^"]+)")?>((?:(?!<\/script>)[\s\S])*)<\/script>/g, text = (f) => readFileSync(existsSync(f) ? f : join(HERE, f), 'utf8');
+const inPlace = (html, files, root) => {
+  const body = (src, inside) => (src ? (existsSync(join(root, src)) ? readFileSync(join(root, src), 'utf8') : '') : inside);
   for (const f of (files ?? []).filter((n) => MODULE.test(n))) {
     const s = text(f), old = /^\/\/ in place of: (.+)/.exec(s)?.[1].trim(), tag = `<script type="module">${s}</script>`;
-    html = old ? html.replace(OWN, (all, body) => (body.includes(old) ? tag : all)) : html.replace(/<footer\b/, (m) => `${tag} ${m}`);
+    html = old ? html.replace(OWN, (all, src, inside) => (body(src, inside).includes(old) ? tag : all)) : html.replace(/<footer\b/, (m) => `${tag} ${m}`);
   }
   return html;
 };
@@ -43,7 +45,7 @@ export const serve = ({ host = '127.0.0.1', port, name, root, files, record, log
     if (!existsSync(f) || /[\\/]_headers$/.test(f)) { r.statusCode = 404; f = join(root, '404.html'); if (!existsSync(f)) { r.end('not here'); return; } }
     const type = TYPES[extname(f)] ?? 'application/octet-stream'; let body = readFileSync(f);
     for (const [k, v] of heads(path)) r.setHeader(k, v);
-    if (extname(f) === '.html') { body = inPlace(String(body).replace('</head>', () => added(files, record) + '</head>'), files); r.setHeader('cache-control', 'no-store'); }
+    if (extname(f) === '.html') { body = inPlace(String(body).replace('</head>', () => added(files, record) + '</head>'), files, root); r.setHeader('cache-control', 'no-store'); }
     r.setHeader('content-type', type); r.end(q.method === 'HEAD' ? undefined : body);
   });
   s.on('error', no); s.listen(port, host, () => ok({ close: () => { s.close(); s.closeAllConnections(); } }));
