@@ -3,7 +3,7 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { lab, sleep } from './steps.mjs';
 
-export const OPEN = 'site-search button[data-open-modal]', FIELD = 'site-search dialog input', CANCEL = 'site-search button[data-close-modal]', CLEAR = '.pagefind-ui__search-clear', RESULT = '.pagefind-ui__result-link';
+export const OPEN = 'site-search button[data-open-modal]', FIELD = 'site-search dialog input', CLEAR = '.pagefind-ui__search-clear', RESULT = '.pagefind-ui__result-link', SAYS = '.pagefind-ui__message';
 const PROBE = readFileSync('rig/search.js', 'utf8'), round = (n) => Math.round(n * 10) / 10;
 
 export const tools = (P, OUT) => {
@@ -24,23 +24,39 @@ export const tools = (P, OUT) => {
     if (theme) await P.js((t) => { document.documentElement.dataset.theme = t; }, theme);
     const large = Number(top.win.split('x')[1]); await P.js((to) => scrollTo({ top: to === 'end' ? 1e7 : to, behavior: 'instant' }), y); await sleep(900);
     if (bar === 'small') { await L.bar('small', large); if (y === 'end') { await P.js(() => scrollTo({ top: 1e7, behavior: 'instant' })); await sleep(700); } }
-    L.forget(); corner = await L.corner(); await rest(4000); await take('getting ready'); return { ...(await read()), large };
+    if (P.tidy) await P.tidy(say); L.forget(); corner = await L.corner(); await rest(4000); await take('getting ready'); return { ...(await read()), large };
+  };
+  // A page the reader has pinched, with the bar's magnifier on the screen as they need it to tap it.
+  const pinched = async (url, { y = 0 } = {}) => {
+    await ready(url, { y }); await L.step('pinched', () => L.pinch(260, 420, 80, 220, { hold: 250 }), { settle: 1900, photo: false });
+    for (let i = 0; i < 5; i++) { await L.told(); const b = await L.box(OPEN), s = await L.state(), [ex, ey] = s.eye, [w, h] = s.vis.split(' at ')[0].split('x').map(Number); if (b.x >= ex && b.x + b.w <= ex + w && b.y >= ey && b.y + b.h <= ey + h) break; await L.step('moved', () => L.drag(300, 300, 90, 630, 300, 150), { settle: 1500, photo: false }); }
+    corner = await L.corner(); await L.told(); await sleep(P.back ? 1500 : 300); await take('pinched'); return L.state();
   };
   const waitKeys = async (up = true, ms = 15000) => { const t = Date.now(); let k = await P.keyboard(); while (Boolean(k) !== up && Date.now() - t < ms) { await sleep(400); k = await P.keyboard(); } return k; };
   // The farthest the page went from where it was, over every frame and event since.
-  const strayed = (l, from) => l.reduce((m, e) => Math.max(m, Math.abs(e.pageTop - from.pageTop), Math.abs(e.scrollY - from.scrollY)), 0);
+  const strayed = (l, from) => round(l.reduce((m, e) => Math.max(m, Math.abs(e.pageTop - from.pageTop), Math.abs(e.scrollY - from.scrollY)), 0));
   const native = async () => (P.seen ? await P.seen('field').catch(() => null) : null);
-  // The magnifier tapped, and what came of it once the keyboard stands and nothing moves any more.
-  const open = async (label = 'open', { photo = true } = {}) => {
-    const before = await read(); await L.tap(OPEN); const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); const l = await take(label), n = await native(); if (photo) await L.shot(label);
-    return { before, s, l, keys, at: place(s), native: n, moved: round(strayed(l, before)), shift: round(s.pageTop - before.pageTop) };
+  // What came of a tap once the keyboard stands and nothing moves any more. Chrome for Android brings its bar back with the keyboard, so there the page's corner is asked for again.
+  const came = async (label, before, photo) => {
+    const keys = await waitKeys(), s = await rest(); if (P.back) await sleep(1500); if (P.corner) corner = { ...corner, ...(await P.corner()) }; const l = await take(label), n = await native(); if (photo) await L.shot(label);
+    return { before, s, l, keys, at: place(s), native: n && { x: round(n.x), y: round(n.y), w: round(n.width), h: round(n.height) }, moved: strayed(l, before), shift: round(s.pageTop - before.pageTop) };
   };
+  const open = async (label = 'open', { photo = true } = {}) => { const before = await read(); await L.tap(OPEN); return came(label, before, photo); };
   // Taps inside the open search. The page's corner was asked for before it opened, because asking takes a finger, and one on the open search would do something there.
   const tapAt = async (x, y) => { const s = await read(); await L.tapAt(corner.x + x, corner.y + y - s.corner); };
   const tap = async (sel) => { const b = await L.box(sel); if (!b) throw new Error('nothing there: ' + sel); await tapAt(b.x + b.w / 2, b.y + b.h / 2); };
   // Where the i-th letter of the field's words begins, by the measure of the field's own font.
   const letter = (i) => P.js((q, k) => { const f = document.querySelector(q), c = getComputedStyle(f), x = document.createElement('canvas').getContext('2d'), b = f.getBoundingClientRect(); x.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; return [b.x + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft) + x.measureText(f.value.slice(0, k)).width, b.y + b.height / 2]; }, FIELD, i);
+  // The field tapped just after its i-th letter began, and what came of that.
+  const again = async (i, label, { photo = false } = {}) => { const before = await read(), [x, y] = await letter(i); await tapAt(x + 2, y); return { ...(await came(label, before, photo)), ...(await words()) }; };
   const words = () => P.js((q) => { const f = document.querySelector(q); return { value: f.value, from: f.selectionStart, to: f.selectionEnd, focused: document.activeElement === f, results: document.querySelectorAll('.pagefind-ui__result').length }; }, FIELD);
-  return { L, tapAt, tap, letter, words, read, take, rest, place, line, story, ready, waitKeys, strayed, native, open, corner: () => corner };
+  // The keyboard put away, the search still open, as a reader does it: with the tick, or beside the field where iOS 26 has taken the tick away after a letter, or with Android's Back.
+  const away = async () => {
+    const b = P.back ? null : await P.seen('Done'); let how = 'Back'; if (P.back) await P.back(); else if (b) { how = 'the tick'; await L.tapAt(b.x + b.width / 2, b.y + b.height / 2); } else { how = 'a tap beside the field'; await tap(SAYS); }
+    const k = await waitKeys(false, 8000), s = await rest(); await take('put away'); const w = await words(); say(`       put away with ${how}: keyboard ${Boolean(k)}, open ${s.open}, focused ${w.focused}, page ${s.pageTop}`); return { gone: !k, s };
+  };
+  // Cancel, tapped where the phone itself sees it, or shut by script where no finger can reach it.
+  const cancel = async () => { const c = await P.seen('Cancel').catch(() => null), reach = Boolean(c && c.y > 20); if (reach) await L.tapAt(c.x + c.width / 2, c.y + c.height / 2); else await P.js(() => document.querySelector('site-search dialog').close()); await waitKeys(false); const s = await rest(); await take('cancel'); return { ...s, reach }; };
+  return { L, tapAt, tap, letter, again, words, read, take, rest, place, line, story, ready, pinched, waitKeys, strayed, native, open, came, away, cancel, corner: () => corner };
 };
 export { sleep };
