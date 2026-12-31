@@ -16,7 +16,8 @@ const choose = async (layout, say, OUT) => {
   if (!id) {
     say('not there yet: by hand, Apps then Safari'); await P.native('POST', '/wda/apps/terminate', { bundleId: 'com.apple.Preferences' }).catch(() => {}); await P.native('POST', '/wda/apps/launch', { bundleId: 'com.apple.Preferences' }); await sleep(4000);
     for (const name of ['Apps', 'Safari']) { const c = await seek(`label == '${name}' AND type IN {'XCUIElementTypeButton','XCUIElementTypeCell','XCUIElementTypeStaticText'}`, 16); if (!c) { await P.shot(`${OUT}/settings-no-${name}.png`); throw new Error('no ' + name + ' in Settings'); } await press(c); await sleep(1500); }
-    id = await seek(`label == '${layout}' OR label BEGINSWITH '${layout},'`, 14);
+    // iOS 27 has the words a second time, at a place that means nothing, so the button is looked for first.
+    id = (await seek(`type == 'XCUIElementTypeButton' AND label == '${layout}'`, 14)) ?? (await seek(`label == '${layout}' OR label BEGINSWITH '${layout},'`, 14));
   }
   if (!id) { await P.shot(`${OUT}/settings-no-${layout}.png`); throw new Error('no ' + layout + ' in Safari\'s settings'); }
   await press(id); await P.shot(`${OUT}/settings-${layout}.png`); say(`Safari's tabs: ${layout}`);

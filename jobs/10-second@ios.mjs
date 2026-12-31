@@ -8,7 +8,7 @@ const done = async () => { const b = await P.seen('Done'); if (!b) throw new Err
 for (const [name, y] of [['dev', 0], ['dev', 1500], ['sa', 1500], ['sb', 1500], ['sc', 1500], ['sd', 1500], ['se', 1500], ['sc', 0]]) try {
   L.tagged(`${name}, from ${y}: `); const start = await T.ready(`${S[name]}/hackthebox/easy/busqueda/`, { y }); await P.tidy(); const o = await T.open('open', { photo: name === 'dev' || name === 'sc' });
   say(`SHAPE ${name} from ${y}, opened: page ${o.before.pageTop} to ${o.s.pageTop}, strayed ${o.moved}, field ${o.at.inPage} in the page, the phone says ${o.native && o.native.y}, corner ${T.corner().y.toFixed(0)}, keyboard ${Boolean(o.keys)}`); T.story(o.l);
-  await P.type('one two three'); await sleep(1800); const typed = await T.read(); await T.take('typed'); const w0 = await T.words();
+  await P.type('one two three'); await sleep(2200); const typed = await T.read(); await T.take('typed'); const w0 = await T.words();
   const hid = await done(); await T.take('put away'); const w1 = await T.words(); say(`       after the tick: focused ${w1.focused}, caret ${w1.from}-${w1.to}, page ${hid.pageTop}`);
   const spot = async (i, label) => { const from = await T.read(); const [x, yy] = await T.letter(i); await T.tapAt(x + 2, yy); const k = await T.waitKeys(true, 8000), s = await T.rest(), l = await T.take(label), w = await T.words(), n = await T.native(); say(`SHAPE ${name} from ${y}, ${label}: caret ${w.from}-${w.to} of "${w.value}", keyboard ${Boolean(k)}, page ${from.pageTop} to ${s.pageTop}, strayed ${Math.round(T.strayed(l, from) * 10) / 10}, field ${T.place(s).inPage} in the page, the phone says ${n && n.y}`); return l; };
   T.story(await spot(5, 'tapped in "two" after the tick')); await L.shot('tapped again');

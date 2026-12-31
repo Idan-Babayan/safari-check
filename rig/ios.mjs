@@ -96,7 +96,13 @@ export const key = async (name) => {
 export const back = null;
 // The keyboard on the screen: where it is, in points, or null when none shows. A session that took the Mac's keyboard for the phone's would never show one.
 export const keyboard = async () => { const [id] = await find('predicate string', "type == 'XCUIElementTypeKeyboard'").catch(() => []); if (!id) return null; const r = await rect(id).catch(() => null); return r && r.height > 100 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; };
-export const type = async (text) => { await onPhone('POST', '/wda/keys', { value: [...text], frequency: 12 }); };
+// Words typed with a finger on the keyboard of the screen. The agent has a way of its own to type, but the phone takes that for a hardware keyboard and puts the bar with the tick away.
+export const type = async (text) => {
+  const keys = new Map(); for (const m of (await source()).matchAll(/Key, 0x[0-9a-f]+, {{([d.-]+), ([d.-]+)}, {([d.]+), ([d.]+)}}[^
+]*? label: '(.)'/g)) { const [x, y, w, h] = m.slice(1, 5).map(Number); if (w) keys.set(m[5], [x + w / 2, y + h / 2]); }
+  const lost = [...text].filter((c) => !keys.has(c)); if (lost.length) throw new Error(`no key on the screen for ${lost.join('')}: there are ${[...keys.keys()].join('')}`);
+  await fingers([...text].map((c, i) => { const [x, y] = keys.get(c); return [[i * 190, x, y], [i * 190 + 60, x, y]]; }));
+};
 // Out of Safari to the home screen, and back into it.
 export const leave = async () => { await onPhone('POST', '/wda/homescreen', {}); };
 export const comeBack = async () => { await onPhone('POST', '/wda/apps/activate', { bundleId: 'com.apple.mobilesafari' }); };
