@@ -47,6 +47,7 @@ Android takes about 30 minutes, and an iPhone 45 to 55, over a quarter of that w
   - An address longer than the field scrolls it, and the grey scrolls along.
   - Each letter of another script and each emoji hangs on its own, one that is several joined into one too. The field stops at its limit, and an emoji that does not fit stays out whole.
   - The headline and the buttons keep their places in every frame while the words change, nothing reaches what the phone keeps at its sides, and no finger pulls the page sideways.
+  - The headline lands where it stays, also for someone who comes for the first time and waits for the fonts. Only Chrome keeps a list of what moved while a page landed, so an iPhone cannot be asked.
   - An iPhone is asked once `rig/ios.mjs` has `keys` and `languages`, as `rig/android.mjs` has them. Until GitHub's Macs hold a booted iPhone again ([actions/runner-images 15553](https://github.com/actions/runner-images/issues/15553)) they cannot be written and tried, and the run says so.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 

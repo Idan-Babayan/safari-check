@@ -9,16 +9,16 @@ import { lab, sleep } from './steps.mjs';
 const PROBE = readFileSync('rig/404.js', 'utf8'), ASKED = 'hackthebox/easy/buzqueda', MEANT = 'hackthebox/easy/busqueda', OPEN = '.nf-first:not([hidden])', round = (n) => Math.round(n * 10) / 10, stands = (b) => (b ? `${round(b.y)} to ${round(b.y + b.h)}` : 'nothing');
 
 export const notFound = async (P, OUT, site, { ways = ['upright', 'left', 'right'], only = /./, film = true } = {}) => {
-  const L = lab(P, OUT), { say, verdict } = L, { press, type } = hands(P), left = []; let corner = null;
+  const L = lab(P, OUT), { say, verdict } = L, { press, type } = hands(P), left = []; let corner = null, landings = [];
   const read = () => P.js('return __sign.read()'), sign = () => P.js('return __sign.sign()');
   const take = async (label) => { const l = await P.js('return __sign.take()'); for (const e of l) appendFileSync(`${OUT}/404.jsonl`, JSON.stringify({ step: label, ...e }) + '\n'); return l; };
   // Until nothing has moved for most of a second: a slow phone brings its keyboard late.
   const rest = async (ms = 15000) => { let last = '', since = Date.now(); const t = since; while (Date.now() - t < ms) { const now = JSON.stringify(await read()); if (now !== last) { last = now; since = Date.now(); } else if (Date.now() - since > 900) break; await sleep(200); } return read(); };
   const keyboard = async (up) => { let k = await P.keyboard(); for (let i = 0; i < 30 && Boolean(k) !== up; i++) { await sleep(400); k = await P.keyboard(); } return Boolean(k) === up; };
-  // The page with its letters hung and at rest. Its corner is asked for here, before any keyboard: asking takes a finger, and one on the keyboard would write.
-  const ready = async () => {
-    await L.visit(`${site}/${ASKED}`); await P.js(`return (${PROBE})`); for (let i = 0; i < 60 && !(await P.js(() => Boolean(document.querySelector('.nf-cell')) && !__sign.moving())); i++) await sleep(250);
-    if (P.tidy) await P.tidy(say); L.forget(); corner = await L.corner(); await sleep(1300); const s = await rest(); await take('getting ready'); return s;
+  // The page with its letters hung and at rest, come to for the first time or again. Its corner is asked for here, before any keyboard: asking takes a finger, and one on the keyboard would write.
+  const ready = async (first) => {
+    if (first && P.fresh) await P.fresh(true); await L.visit(`${site}/${ASKED}`); if (first && P.fresh) await P.fresh(false); await P.js(`return (${PROBE})`); for (let i = 0; i < 60 && !(await P.js(() => Boolean(document.querySelector('.nf-cell')) && !__sign.moving())); i++) await sleep(250);
+    if (P.tidy) await P.tidy(say); L.forget(); corner = await L.corner(); await sleep(1300); const s = await rest(); await take('getting ready'); landings.push(await P.js('return __sign.jumps')); return s;
   };
   const tapAt = async (x, y) => { const [ex, ey] = (await L.state()).eye; await L.tapAt(corner.x + x - ex, corner.y + y - ey); };
   // A control below what is in sight is scrolled up by hand, and then tapped. (Chrome wants a second between a slide and a tap.)
@@ -26,12 +26,16 @@ export const notFound = async (P, OUT, site, { ways = ['upright', 'left', 'right
   // The field tapped on the i-th letter of what is in it.
   const tapLetter = async (i) => { const b = await P.js((k) => __sign.letter(k), i); await tapAt(b.x + b.w / 2, b.y + b.h / 2); };
   const enter = async () => { await tapLetter(6); const up = await keyboard(true), s = await rest(); verdict(up && s.focused && s.from === 0 && s.to === s.value.length && s.to > 0, `the first tap brings the keyboard and takes the whole address (${s.from} to ${s.to} of "${s.value}")`); return s; };
-  const arrived = async (how) => { const want = `/${MEANT}/`; let at = ''; for (let i = 0; i < 30 && at !== want; i++) { await sleep(600); at = await P.js('return location.pathname').catch(() => ''); } await sleep(1500); await L.shot(how); return verdict(at === want, `${how} opens the page (now at ${at})`); };
+  // A browser goes by the new address at once and shows the old page until it has the new one drawn, which takes a slow phone seconds.
+  const arrived = async (how) => { const want = `/${MEANT}/`; let at = '', says = ''; for (let i = 0; i < 40 && !(at === want && says); i++) { await sleep(600); [at, says] = await P.js(() => [location.pathname, performance.getEntriesByName('first-contentful-paint').length ? document.querySelector('h1').textContent.trim() : '']).catch(() => ['', '']); } await sleep(1500); await L.shot(how); return verdict(at === want && says === 'Busqueda', `${how} opens the page (now at ${at}, which says "${says}")`); };
 
   // What no state of the page may break: the headline and the buttons keep their places in every frame (the keyboard, which takes some of Chrome's window, stands by then), nothing reaches
   // what the phone keeps at its sides, and no finger pulls the page sideways.
   const still = (from, l, when) => { const [head, buttons] = ['head', 'ways'].map((k) => round(Math.max(0, ...l.map((e) => Math.abs(e[k] - from[k]))))); return verdict(head <= 0.5 && buttons <= 0.5, `the headline and the buttons keep their places ${when} (off by ${head} and ${buttons} px at most)`); };
   const inside = async (when) => { const { inset, first, end, count, window } = await P.js('return __sign.edges()'), { wide } = await read(); verdict(count > 5 && first.at >= inset.left - 0.5 && end.at <= window - inset.right + 0.5 && wide <= 0, `all there is to read or tap keeps inside ${when}: from ${first.at} (${first.what}) to ${end.at} (${end.what}) of ${window}, the phone's own ${inset.left} and ${inset.right}`); };
+  // Until its letters hang, a page that keeps no room for them shows the headline in their place, which a reader sees who comes for the first time and waits for the fonts. (Chrome's own window grows by the
+  // phone's bottom bar then, 24 px, and takes what stands at its foot along.)
+  const lands = (way) => { const far = landings.filter(Boolean).map((l) => round(Math.max(0, ...l.map(([from, to]) => Math.abs(to - from))))); L.tagged(`${way}: `); if (far.length) verdict(Math.max(...far) <= 30, `the headline lands where it stays (it jumped by ${far.join(', ')} px in ${far.length} visits)`); else say(`${way}: where the headline lands is not asked: this browser keeps no list of what has moved`); };
   const pulled = async (when) => { const [w, h] = (await L.state()).win.split('x').map(Number), [less, more] = [P.screen.w, P.screen.h].sort((a, b) => a - b), [X, Y] = w > h ? [more, less] : [less, more]; await L.drag(X * 0.85, Y * 0.55, X * 0.2, Y * 0.55, 250, 150); await sleep(1300); await L.told(); const s = await read(); verdict(!s.left && !s.across && s.zoom === 1, `a finger that pulls the page sideways ${when} does not move it (${s.left} px)`); };
   // The same letter typed and in grey, the i-th and the j-th of the line, in the photograph: its ink on the same rows, and as far apart as the letters between them are wide.
   const oneLine = async (file, i, j, what) => {
@@ -43,7 +47,7 @@ export const notFound = async (P, OUT, site, { ways = ['upright', 'left', 'right
 
   const CASES = {
     'the loose letter': async () => {
-      const s = await ready(), before = await sign(), z = before.findIndex((c) => c.state === 'loose'); await L.shot('landed');
+      const s = await ready(true), before = await sign(), z = before.findIndex((c) => c.state === 'loose'); await L.shot('landed');
       verdict(before.map((c) => c.have).join('') === 'buzqueda' && before.filter((c) => c.state === 'loose').length === 1 && before[z]?.have === 'z' && s.says === 'One letter off.', `the address hangs with its z loose, and the headline says "${s.says}"`);
       await inside('as it lands'); await pulled('as it lands'); await take('pulled');
       await tap('.nf-loose'); await sleep(1200); const t = await rest(), l = await take('the z tapped'), now = (await sign())[z]; await L.shot('the z tapped');
@@ -84,9 +88,13 @@ export const notFound = async (P, OUT, site, { ways = ['upright', 'left', 'right
     },
   };
   // Turned the other way round, only what the phone keeps at its sides changes places, so there the cases that show every word are enough.
-  for (const way of ways) for (const [name, f] of Object.entries(CASES)) {
-    if (!only.test(`${way}, ${name}`) || (way === 'right' && !/letter|name/.test(name))) continue; L.tagged(`${way}, ${name}: `); let reel = null;
-    try { await L.face(way); if (film) reel = await L.film('film'); await f(way); } catch (e) { say(`BROKE ${way}, ${name}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); await L.shot('broke'); } finally { if (reel) await reel.stop(); if (P.languages) await P.languages(); }
+  for (const way of ways) {
+    landings = [];
+    for (const [name, f] of Object.entries(CASES)) {
+      if (!only.test(`${way}, ${name}`) || (way === 'right' && !/letter|name/.test(name))) continue; L.tagged(`${way}, ${name}: `); let reel = null;
+      try { await L.face(way); if (film) reel = await L.film('film'); await f(way); } catch (e) { say(`BROKE ${way}, ${name}: ${e.stack.slice(0, 600)}`); verdict(false, 'the test ran to its end'); await L.shot('broke'); } finally { if (reel) await reel.stop(); if (P.languages) await P.languages(); }
+    }
+    if (landings.length) lands(way);
   }
   await P.turn('upright').catch(() => {}); const { good, bad } = L.score(); say(`404 ${bad ? `${bad} of ${good + bad} FAILED` : `ALL ${good} PASSED`}`); return { good, bad, says: `The keyboard leaves ${left.join(', ')} of the page` };
 };

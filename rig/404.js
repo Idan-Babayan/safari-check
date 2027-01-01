@@ -15,6 +15,10 @@
   const sign = () => [...word.querySelectorAll('.nf-cell')].map((n) => { const b = n.getBoundingClientRect(), has = (s) => n.querySelector(s)?.textContent ?? ''; return { state: [...n.classList].find((c) => /^nf-(held|loose|gap|mended|out|gone)$/.test(c)).slice(3), have: n.classList.contains('nf-held') ? n.textContent : has('.nf-letter, .nf-fall'), want: has('.nf-want'), name: n.getAttribute('aria-label') ?? '', x: r(b.x), y: r(b.y + scrollY), w: r(b.width), h: r(b.height), fell: n.querySelector('.nf-fall') ? parseFloat(getComputedStyle(n.querySelector('.nf-fall')).translate.split(' ')[1]) || 0 : 0 }; });
   const moving = () => word.getAnimations({ subtree: true }).some((a) => a.playState === 'running');
 
+  // Every jump of the headline while the page landed, from where and to where. It is over by now, but Chrome keeps a list of what has moved for whoever asks later. (Safari keeps none.)
+  // What moved counts once it was high enough to have the headline in it: a page drawn while its HTML still came moves too, and has none to show.
+  const head = q('.nf-head'), jumps = PerformanceObserver.supportedEntryTypes.includes('layout-shift') ? [] : null; if (jumps) new PerformanceObserver((l) => { for (const { sources } of l.getEntries()) for (const { node, previousRect: from, currentRect: to } of sources) if ((node?.contains(head) || head.contains(node)) && from.height > head.getBoundingClientRect().y - node.getBoundingClientRect().y) jumps.push([r(from.y), to.height ? r(to.y) : innerHeight]); }).observe({ type: 'layout-shift', buffered: true });
+
   let log = [], last = '', until = 0, running = false;
   const put = (e, more = {}) => { log.push({ t: Math.round(performance.now() - t0), e, ...read(), ...more }); if (log.length > 6000) log.shift(); };
   const frame = () => { const now = JSON.stringify(read()); if (now !== last) { last = now; put('frame'); } if (performance.now() < until) requestAnimationFrame(frame); else running = false; };
@@ -42,6 +46,6 @@
     for (const n of d.querySelectorAll('.nf-cell, .nf a, .nf button, .nf input, header svg')) if (plain(n)) see(n.getBoundingClientRect(), n.getAttribute('class') || n.tagName);
     return { inset, first, end, count, window: innerWidth };
   };
-  window.__sign = { read, sign, moving, letter, text, room, edges, take: () => { const l = log; log = []; return l; } };
+  window.__sign = { read, sign, moving, letter, text, room, edges, jumps, take: () => { const l = log; log = []; return l; } };
   return 'on';
 })()

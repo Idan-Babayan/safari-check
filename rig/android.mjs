@@ -75,6 +75,8 @@ export const open = async (url) => {
   for (let i = 0; i < 80; i++) { await sleep(500); try { if (await js((h) => document.readyState === 'complete' && location.host === h, host)) return; } catch { socket = null; } }
   throw new Error('did not load: ' + url);
 };
+// The pages that follow come as to someone who was never here, with nothing of the site kept, until it is told to stop.
+export const fresh = async (on) => { if (!socket) await connect(console.log); if (on) await socket.send('Network.enable'); await socket.send('Network.setCacheDisabled', { cacheDisabled: on }); if (!on) await socket.send('Network.disable'); };
 
 export const fingers = async (...tracks) => {
   const px = (v) => Math.round(v * density);
