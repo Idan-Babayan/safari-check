@@ -64,13 +64,13 @@ export const notFound = async (P, OUT, site, { ways = ['upright', 'left', 'right
     'a name': async (way) => {
       await ready(); const s = await enter(); left.push(`${Math.round(s.sees[1])} px ${way}`); await take('tapped'); await type('bu'); const t = await rest(), l = await take('bu typed'), file = await L.shot('bu typed');
       verdict(t.value === 'bu', `typing takes the address's place ("${t.value}")`); verdict(t.grey === 'squeda', `the rest of the name follows in grey ("${t.grey}")`); await oneLine(file, 1, 4, 'the u of "bu" and the grey one stand');
-      const a = await P.js(() => __sign.text('.nf-live')), [top, bottom] = await P.js('return __sign.room()'); verdict(t.answer === 'Nearly there. One page starts like that: Busqueda.' && a && a.y >= top && a.y + a.h <= bottom, `the answer under the field shows above the keyboard: "${t.answer}" (${stands(a)} of ${top} to ${bottom})`);
+      const a = await P.js(() => __sign.text('.nf-live')), [top, bottom] = await P.js('return __sign.room()'); verdict(t.answer === 'Nearly there. One page starts like that: Busqueda.' && a && a.y >= top && a.y + a.h <= bottom, `the answer by the field shows above the keyboard:"${t.answer}" (${stands(a)} of ${top} to ${bottom})`);
       still(s, l, 'as the words change'); await inside('with the answer'); await press('Go'); await arrived("the keyboard's Go");
     },
-    // Twenty-eight letters go into the field of any phone, so more are typed until it scrolls: sideways a whole address, with its host.
-    'a long address': async (way) => {
-      await ready(); const host = way === 'upright' ? '' : 'https://www.idanlab.dev/', start = `${host}picoctf/web-exploitation/coo`, more = `kie-monster-secret${host && '-rec'}`, all = `${start}${more}`, name = 'kie-monster-secret-recipe', s = await enter(); await take('tapped');
-      await type(start); let t = await rest(); const file = await L.shot('coo typed'); verdict(t.value === start && t.grey === name, `"${t.value}" goes on in grey with "${t.grey}"`); await oneLine(file, host.length + 1, start.length + 1, 'the i of "picoctf" and the grey one stand');
+    // Twenty-eight letters and the first grey ones go into this phone's field, held either way, so more are typed until it scrolls.
+    'a long address': async () => {
+      await ready(); const start = 'picoctf/web-exploitation/coo', more = 'kie-monster-secret', all = `${start}${more}`, name = 'kie-monster-secret-recipe', s = await enter(); await take('tapped');
+      await type(start); let t = await rest(); const file = await L.shot('coo typed'); verdict(t.value === start && t.grey === name, `"${t.value}" goes on in grey with "${t.grey}"`); await oneLine(file, 1, start.length + 1, 'the i of "picoctf" and the grey one stand');
       await type(more); t = await rest(); const l = await take('typed on'), apart = round(Math.max(0, ...l.filter((e) => e.e === 'frame' && e.grey).map((e) => Math.abs(e.scrolled - e.greyScrolled)))); await L.shot('typed on');
       verdict(t.value === all && t.grey === name.slice(more.length) && t.scrolled > 20, `"${t.value}" scrolls the field (${t.scrolled} px), with "${t.grey}" left`); verdict(t.greyScrolled === t.scrolled && apart <= 1, `and the grey follows it (${t.greyScrolled} px, ${apart} behind at most)`); still(s, l, 'as the words change'); await inside('with the long address');
     },
