@@ -15,9 +15,11 @@ export const notFound = async (P, OUT, site, { ways = ['upright', 'left', 'right
   // Until nothing has moved for most of a second: a slow phone brings its keyboard late.
   const rest = async (ms = 15000) => { let last = '', since = Date.now(); const t = since; while (Date.now() - t < ms) { const now = JSON.stringify(await read()); if (now !== last) { last = now; since = Date.now(); } else if (Date.now() - since > 900) break; await sleep(200); } return read(); };
   const keyboard = async (up) => { let k = await P.keyboard(); for (let i = 0; i < 30 && Boolean(k) !== up; i++) { await sleep(400); k = await P.keyboard(); } return Boolean(k) === up; };
+  // A keyboard the case before left up is put away, and the page left to settle. Chrome gives back the last of the keyboard's room a while after it has gone, and a page that lands meanwhile moves with its window.
+  const lower = async () => { if (!P.back || !(await P.keyboard())) return; await P.back(); const gone = await keyboard(false), s = await rest(); say(`the keyboard of the case before is ${gone ? 'away' : 'STILL UP'}, and ${s.sees[1]} px of the page are in sight`); };
   // The page with its letters hung and at rest, come to for the first time or again. Its corner is asked for here, before any keyboard: asking takes a finger, and one on the keyboard would write.
   const ready = async (first) => {
-    if (first && P.fresh) await P.fresh(true); await L.visit(`${site}/${ASKED}`); if (first && P.fresh) await P.fresh(false); await P.js(`return (${PROBE})`); for (let i = 0; i < 60 && !(await P.js(() => Boolean(document.querySelector('.nf-cell')) && !__sign.moving())); i++) await sleep(250);
+    await lower(); if (first && P.fresh) await P.fresh(true); await L.visit(`${site}/${ASKED}`); if (first && P.fresh) await P.fresh(false); await P.js(`return (${PROBE})`); for (let i = 0; i < 60 && !(await P.js(() => Boolean(document.querySelector('.nf-cell')) && !__sign.moving())); i++) await sleep(250);
     if (P.tidy) await P.tidy(say); L.forget(); corner = await L.corner(); await sleep(1300); const s = await rest(); await take('getting ready'); landings.push(await P.js('return __sign.jumps')); return s;
   };
   const tapAt = async (x, y) => { const [ex, ey] = (await L.state()).eye; await L.tapAt(corner.x + x - ex, corner.y + y - ey); };
