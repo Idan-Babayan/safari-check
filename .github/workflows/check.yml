@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       phones: { description: "which phones", default: '["android","ios26","ios27"]' }
-      parts: { description: "which tests, of menu, picture, press, search and busy", default: "menu picture press search" }
+      parts: { description: "which tests, of menu, picture, press, search, 404 and busy", default: "menu picture press search 404" }
       site: { description: "which site", default: "https://dev.idanlab.pages.dev" }
 permissions: { contents: read }
 jobs:

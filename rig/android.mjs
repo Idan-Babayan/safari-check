@@ -107,6 +107,20 @@ export const recover = async () => { adb('shell', 'input', 'keyevent', '4'); awa
 // Whether the keyboard is on the screen. The emulator has a hardware one, so Android is told to show its own all the same (boot-android.sh).
 export const keyboard = async () => (/mInputShown=true/.test(adb('shell', 'dumpsys', 'input_method')) ? { shown: true } : null);
 export const type = async (text) => { adb('shell', 'input', 'text', text.replace(/ /g, '%s')); };
+// The keys on the screen for keys.mjs, each with its middle in points, by the letter it writes or by its name. Gboard tells a letter in a key's own words or, as with a dash, in the words on the key,
+// which come first, and an emoji at the end of its words. UiAutomator2 leaves a keyboard out unless it is asked for every window.
+const KEYS = { key_pos_ime_action: 'Go', key_pos_del: 'Delete', key_pos_space: ' ', key_pos_switch_to_symbol: 'signs', key_pos_back_to_prime: 'letters', key_pos_switch_to_next_language: 'emoji', input_method_nav_ime_switcher: 'next' };
+const plain = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n)).replace(/&(amp|lt|gt|quot);/g, (_, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"' })[n]), single = (s) => [...new Intl.Segmenter().segment(s)].length === 1;
+export const keys = async () => {
+  const every = (on) => appium('POST', '/appium/settings', { settings: { enableMultiWindows: on } }), list = []; await every(true); const all = await source().finally(() => every(false));
+  for (const [node] of all.matchAll(/<[\w.$]+ [^>]*package="com\.google\.android\.inputmethod\.latin"[^>]*>/g)) {
+    const of = (name) => plain(new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? ''), [x1, y1, x2, y2] = of('bounds').match(/\d+/g).map(Number), on = of('text') || of('content-desc');
+    if (of('clickable') === 'true') list.push({ id: of('resource-id').split('/').at(-1), at: [(x1 + x2) / 2 / density, (y1 + y2) / 2 / density], words: [of('content-desc').split(' ').at(-1)] }); else if (on && list.length) list.at(-1).words.push(on);
+  }
+  return new Map(list.map(({ id, at, words }) => [KEYS[id] ?? words.slice(0, 2).find(single), at]).filter(([name]) => name));
+};
+// More languages for the keyboard beside English, as a reader has who writes them too, or none. It takes them from the phone, and Android can tell one app other languages than the rest.
+export const languages = async (...more) => { adb('shell', 'cmd', 'locale', 'set-app-locales', 'com.google.android.inputmethod.latin', '--user', '0', ...(more.length ? ['--locales', ['en-US', ...more].join()] : [])); };
 export const leave = async () => { adb('shell', 'input', 'keyevent', '3'); };
 export const comeBack = async () => { adb('shell', 'monkey', '-p', 'com.android.chrome', '-c', 'android.intent.category.LAUNCHER', '1'); };
 // Where the phone itself sees a thing of the page: the search's field, or a control by its words. (Chrome tells Android's accessibility what is on the page.)
@@ -117,7 +131,7 @@ export const source = () => appium('GET', '/source');
 export const shot = async (file) => { writeFileSync(file, execFileSync(ADB, ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 60000 })); };
 export const film = async (file) => {
   adb('shell', 'rm', '-f', '/sdcard/film.mp4');
-  const p = spawn(ADB, ['shell', 'screenrecord', '--bit-rate', '6000000', '--size', '540x1200', '/sdcard/film.mp4']), over = new Promise((r) => p.on('exit', r)); await sleep(1500); const t = Date.now();
+  const size = (await facing()) % 2 ? '1200x540' : '540x1200', p = spawn(ADB, ['shell', 'screenrecord', '--bit-rate', '6000000', '--size', size, '/sdcard/film.mp4']), over = new Promise((r) => p.on('exit', r)); await sleep(1500); const t = Date.now();
   return { t, stop: async () => { await sleep(500); try { adb('shell', 'pkill', '-INT', 'screenrecord'); } catch {} await Promise.race([over, sleep(20000)]); await sleep(1500); adb('pull', '/sdcard/film.mp4', file); } };
 };
 export const screen = { w: 1080 / density, h: 2400 / density };

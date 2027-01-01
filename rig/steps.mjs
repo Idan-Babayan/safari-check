@@ -18,7 +18,7 @@ export const lab = (P, OUT) => {
     for (const e of worth) say(`       ${String(e.t).padStart(6)}ms ${e.e}${e.by ? ' by ' + e.by : ''}${e.on ? ' on ' + e.on : ''}${e.state ? ' ' + e.state : ''}${e.key ? ' ' + e.key : ''}${e.type ? ' ' + e.type : ''}${e.message ? ' ' + e.message : ''} | zoom ${e.zoom} y ${e.y} window ${e.win} layout ${e.lay} picture ${e.pic} menu ${e.menu}`);
     return l;
   };
-  const shot = async (label) => { try { await P.shot(`${OUT}/${String(++n).padStart(2, '0')}-${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`); } catch (e) { say('no picture: ' + e.message.slice(0, 100)); } };
+  const shot = async (label) => { const file = `${OUT}/${String(++n).padStart(2, '0')}-${(tag + label).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`; try { await P.shot(file); return file; } catch (e) { say('no picture: ' + e.message.slice(0, 100)); } };
   // One thing done to the phone, then what came of it.
   const step = async (label, f, { settle = 1100, photo = true } = {}) => {
     await f(); await sleep(settle); const s = await state(); say(`${tag}${label}: ${short(s)}`); const l = await events(label); if (photo) await shot(label); return { ...s, events: l };

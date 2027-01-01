@@ -18,12 +18,12 @@ The fingers are put on the glass by the phone's own system, so the browser and i
    | Input | Says | Default |
    | --- | --- | --- |
    | `phones` | which phones | `["android","ios26","ios27"]` |
-   | `parts` | which tests | `menu picture press search` |
+   | `parts` | which tests | `menu picture press search 404` |
    | `site` | which site | `https://dev.idanlab.pages.dev` |
 
 3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step. `bash tools/summary.sh` prints the same summary in a terminal, with every failure.
 
-Android takes about 23 minutes, and an iPhone 45 to 55, over a quarter of that waiting for the Mac to settle after its phone has booted. The wait for a Mac comes on top.
+Android takes about 30 minutes, and an iPhone 45 to 55, over a quarter of that waiting for the Mac to settle after its phone has booted. The wait for a Mac comes on top.
 
 ## What it tests
 
@@ -40,6 +40,14 @@ Android takes about 23 minutes, and an iPhone 45 to 55, over a quarter of that w
   - Typing, scrolling the results, the clear button, following a result and opening twice in a row work. On a page that was pinched first the browser still brings the field into view.
   - On an iPhone all this runs with Safari's tabs in the Compact layout, as on a new phone. The Top and Bottom layouts are then chosen in the Settings app, the page proves that they took, and the search is opened from a scrolled page in each.
   - What happens when the browser is left with the search open and opened again is only reported.
+- `404`: the 404, asked for at an address one letter off a real page, upright and sideways. Its letters are typed with a finger on the phone's own keyboard, and every case is filmed. Turned the other way round only what the phone keeps at its sides changes places, so there only the loose letter and the name are tried again.
+  - The address hangs with the wrong letter loose. A tap drops it and puts the right one up, and the button then opens the page.
+  - The first tap in the field takes the whole address, and the second puts the caret where it came down, where a letter typed goes in.
+  - A name typed in the address's place goes on in grey on the same line, which a photograph of the screen proves, and the answer under the field shows above the keyboard. The keyboard's Go opens the page.
+  - An address longer than the field scrolls it, and the grey scrolls along.
+  - Each letter of another script and each emoji hangs on its own, one that is several joined into one too. The field stops at its limit, and an emoji that does not fit stays out whole.
+  - The headline and the buttons keep their places in every frame while the words change, nothing reaches what the phone keeps at its sides, and no finger pulls the page sideways.
+  - An iPhone is asked once `rig/ios.mjs` has `keys` and `languages`, as `rig/android.mjs` has them. Until GitHub's Macs hold a booted iPhone again ([actions/runner-images 15553](https://github.com/actions/runner-images/issues/15553)) they cannot be written and tried, and the run says so.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 
 ## When a run is red
