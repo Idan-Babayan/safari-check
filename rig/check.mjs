@@ -1,4 +1,4 @@
-// The whole check on one phone, on the site as it is deployed: the phone menu, the picture a reader opens, what a long press on a picture brings, the search, and the 404. Nothing is
+// The whole check on one phone, on the site as it is deployed: the phone menu, the picture a reader opens, what a long press on a picture brings, the search, the 404, and a landing's cards. Nothing is
 // put into the site but recorders, which only listen. The summary comes last in the log, on the lines that start with #####, and in the run's own page.
 // PHONE says which phone, PARTS which tests, SITE which site (the dev preview unless it says otherwise).
 import { appendFileSync, mkdirSync } from 'node:fs';
@@ -10,8 +10,9 @@ import { press } from './test-press.mjs';
 import { busy } from './test-busy.mjs';
 import { search } from './test-search.mjs';
 import { notFound } from './test-404.mjs';
+import { landings } from './test-landings.mjs';
 
-const OUT = process.env.OUT ?? 'results', SITE = new URL(process.env.SITE || 'https://dev.idanlab.pages.dev').origin, PARTS = (process.env.PARTS || 'menu picture press search 404').trim().split(/\s+/);
+const OUT = process.env.OUT ?? 'results', SITE = new URL(process.env.SITE || 'https://dev.idanlab.pages.dev').origin, PARTS = (process.env.PARTS || 'menu picture press search 404 landings').trim().split(/\s+/);
 // A writeup with pictures, and a page whose menu is long and whose foot has a link to tap.
 const WRITEUP = `${SITE}/hackthebox/easy/busqueda/`, LEVEL = `${SITE}/overthewire/bandit/12-13/`, tag = new URL(SITE).host.split('.')[0];
 const dir = (n) => { mkdirSync(`${OUT}/${n}`, { recursive: true }); return `${OUT}/${n}`; };
@@ -31,9 +32,10 @@ const TESTS = {
   search: () => search(P, dir('search'), WRITEUP),
   // It types on the phone's own keyboard, so only a phone that says where its keys are is asked. The iPhones' wait for a Mac that holds a booted one (actions/runner-images 15553).
   404: () => (P.keys ? notFound(P, dir('404'), SITE) : { good: 0, bad: 0, says: 'Not asked yet: its iPhone half waits for GitHub\'s Macs (actions/runner-images 15553)' }),
+  landings: () => landings(P, dir('landings'), SITE),
   busy: () => busy(P, dir('busy'), WRITEUP, tag),
 };
-const NAMES = { menu: 'the phone menu', picture: 'the open picture', press: 'a long press', search: 'the search', 404: 'the 404', busy: 'a page kept busy' };
+const NAMES = { menu: 'the phone menu', picture: 'the open picture', press: 'a long press', search: 'the search', 404: 'the 404', landings: "a landing's cards", busy: 'a page kept busy' };
 
 const t0 = Date.now(), lines = []; let bad = 0;
 const minutes = (t) => `${((Date.now() - t) / 60000).toFixed(1)} min`, note = (s) => { lines.push(s); console.log(`##### ${s}`); };

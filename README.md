@@ -18,7 +18,7 @@ The fingers are put on the glass by the phone's own system, so the browser and i
    | Input | Says | Default |
    | --- | --- | --- |
    | `phones` | which phones | `["android","ios26","ios27"]` |
-   | `parts` | which tests | `menu picture press search 404` |
+   | `parts` | which tests | `menu picture press search 404 landings` |
    | `site` | which site | `https://dev.idanlab.pages.dev` |
 
 3. Read the run's page. Each phone sums itself up there, and at the end of its log on the lines that start with `#####`. The run is green when nothing failed. The files kept with the run hold the screenshots, and the log says what the phone and the page did at every step. `bash tools/summary.sh` prints the same summary in a terminal, with every failure.
@@ -49,6 +49,11 @@ Android takes about 30 minutes, and an iPhone 45 to 55, over a quarter of that w
   - The headline and the buttons keep their places in every frame while the words change, nothing reaches what the phone keeps at its sides, and no finger pulls the page sideways.
   - The headline lands where it stays, also for someone who comes for the first time and waits for the fonts. Only Chrome keeps a list of what moved while a page landed, so an iPhone cannot be asked.
   - An iPhone is asked once `rig/ios.mjs` has `keys` and `languages`, as `rig/android.mjs` has them. Until GitHub's Macs hold a booted iPhone again ([actions/runner-images 15553](https://github.com/actions/runner-images/issues/15553)) they cannot be written and tried, and the run says so.
+- `landings`: a platform's landing, whose cards open in place by an arrow: upright in one column, and held sideways beside each other. HackTheBox's cards hang screenshots and PicoCTF's wear stickers, so both are asked.
+  - The arrow opens its card, every word of it, and shuts it. A tap on the card's words opens the writeup, and after Back the arrow works as before. Nothing of a pointer's hover, no colour and no tilt, stays on a card that was tapped.
+  - In one column several cards stay open, and the page grows with them. Beside each other only the last one tapped is open, its neighbours stay, and the page keeps its height.
+  - With a card open the phone is turned upright and back, the cards are filtered, and the page is left and come back to, turned meanwhile as well. After every step no card lies over another, the gaps are even, and every arrow lies on its own card and is what a finger there would press.
+  - With the last card open, the end of the page still shows the whole pager, and the pager answers a tap.
 - `busy`: the picture again, on a page kept busy for a second as each finger goes down. It runs only when asked for.
 
 ## When a run is red
